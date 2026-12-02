@@ -1286,3 +1286,10 @@ De tidigare lokala körningarna passerade 32 sviter och produktionsbygget.
 Aktuell körning och CI verifieras igen före integration. Windows/Spara-dialog
 är inte verifierad. Inga andra PR:er, verkliga villkor, integrationer eller
 åtkomstinställningar ingår. Slutlig CI-/publiceringskvittens följer separat.
+
+CI 46872541854: Node/DOM godkänt, Chromium hittade att Spara-knappen i
+modelldialogen låg utanför föräldrafönstrets viewport. Inbäddningens fasta höjd
+hade centrerat dialogen längre ned än skärmens synliga del. Dialogöppning
+skrollar nu fram ramen och begränsar dialoghöjden till föräldrafönstret.
+Ingen force-click eller försvagad testassertion. Riktade modell-/DOM-/Excel-
+och adminåtkomsttester omkörda; nytt produktionsbygge. Ny CI krävs på fixen.
