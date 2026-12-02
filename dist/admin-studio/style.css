@@ -2,3 +2,6 @@
 
 /* Embedded admin workspace: use the portal shell, keep the six studio tabs. */
 body{background:#f5f7f8}body[hidden]{display:none}.sidebar{position:static;width:100%;padding:0;background:transparent;color:#013c57}.sidebar .brand,.sidebar .workspace,.sidebottom,.topbar{display:none}.sidebar nav{display:flex;flex-wrap:wrap;padding:8px;gap:6px;background:white;border:1px solid #e0e7eb;border-radius:12px}.sidebar nav button{color:#013c57;font-size:12px;white-space:nowrap}.sidebar nav button.active{background:#fbc34e}.sidebar nav button:hover{background:#fff1d2}.shell{margin:0}main{padding:22px 6px}.pagehead h1{font-size:26px}.pagehead>.pill{display:none}.notice{margin-top:16px}footer{padding-bottom:10px}@media(max-width:760px){.sidebar nav{flex-wrap:nowrap;overflow:auto}main{padding:16px 2px}.sidebar nav button{font-size:11px}}
+
+/* Keep years readable in multi-year timelines and charts. */
+.timeline{grid-template-columns:repeat(auto-fit,minmax(75px,1fr))}.chart{overflow-x:auto}.barcol{min-width:75px}.barcol span{white-space:nowrap}
