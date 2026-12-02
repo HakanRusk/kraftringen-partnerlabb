@@ -420,3 +420,25 @@ Ingen anslutning till CRM, Gazelle eller nätägare är aktiverad.
 Intern adminsida `commission-models` laddar nu studion från `admin-studio/index.html` under Partnerlabbets egen adress. Ingen separat Sites-inloggning eller extern länk behövs. Alla sex studiovyer och Excel-export finns lokalt i samma leverans.
 
 Endast Kraftringens demoadministratör får öppna vyn; direkt öppning av barnsidans URL laddar inte appen. Demoroller är fortfarande inte serverautentisering. Portalens riktiga privata ägaråtkomst bevaras. Endast fiktiva data finns i studion. Studions lokala lagring är separat från portalens orderdata; tidigare förslag på den fristående studions adress migreras inte automatiskt.
+
+## Provisionsstudion: flera kalenderår
+
+Från/Till månad skapar sammanhängande månadsrader över årsskiften (högst 100 år
+per urval). Modellversioner → Ny version föreslår dagen efter sista versionens
+slut. Ange slutdatum och nivå; även senare kalenderår kan väljas. Sista versionen
+kan också delas. Luckor, överlapp och förkortning av modellkedjan stoppas.
+Befintliga 2026-serier förlängs inte automatiskt: lägg uttryckligen till önskad
+fortsättning. Saknad modelltäckning ger fel med avtals-ID/datum, inte nollersättning.
+Demots godkännanden ligger 2026; senare bindande/aktivering finns även 2027.
+
+Rak ersättning använder bindande-/aktiveringsdatum. Förskottsmodeller behåller
+nivån från godkännandet. Rapporter använder låsta godkännandemånaders egna regler
+även vid senare års avräkning. Simulatorn visar fortsatt hypotetiska ändringar.
+Gamla snapshots och lagringsnyckeln bevaras utan automatisk omskrivning. Låst
+månad kan inte låsas om. Excel använder samma rapportlogik och anger regelkälla.
+Fortsatt lokal demo, inte ekonomisystem eller gemensam beräkningsmotor för portalen.
+
+`qa/commission-studio-multiyear.mjs` ingår i `npm test`: sex partners/tre typer,
+årsskifte, gränsdatum, skottår, gamla låsningar, förskottsavräkning, omladdning,
+sparfel/flikkonflikt och faktisk XLSX-serialisering/återläsning. Chromiumtestet
+provar dessutom modellfortsättning och faktisk Excel-nedladdning för tre typer.
