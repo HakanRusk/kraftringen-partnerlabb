@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const allowed=()=>{
-    try {const P=window.parent!==window&&window.parent.Portal;return !!(P&&P.page==='commission-models'&&P.role==='internal'&&P.prototypeUsers?.admin());}
+    try {const P=window.parent!==window&&window.parent.Portal;return !!(P&&['commission-models','legacy-commission-studio'].includes(P.page)&&P.role==='internal'&&P.prototypeUsers?.admin());}
     catch {return false;}
   };
   window.StudioAccess=Object.freeze({allowed});

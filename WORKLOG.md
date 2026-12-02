@@ -1,3 +1,17 @@
+# Gemensamma kund-, order-, pris- och provisionsflöden · 2 december 2026
+
+Utvecklingsgren `codex/integrate-html-prototypes`, bas main `32e10ac` (PR #133).
+Håkan beställde integration av tidigare HTML-prototyper i GitHub och därefter
+uttryckligen sammankopplade dataflöden och uppdaterad testdata. Fyra prototyper
+har förts in som native portalmoduler; äldre underlag bevaras. Se
+[SHARED-COMMERCE](docs/SHARED-COMMERCE.md) för gränser och teststeg.
+
+Lokalt verifierat: samtliga 33 Node/DOM-sviter gröna. Browserkontroll av admin,
+prisbyte i årsskiftesutkast (spärr + godkännande), CRM-orderstart/sparning,
+gemensam provisionsrapport, faktisk Excel-nedladdning och saknat CAC-underlag.
+Ny Chromium-svit tillagd; dess CI-status hör till PR-kvittensen.
+Ingen merge eller Sites-publicering gjord i detta utvecklingspass.
+
 # Textutskick – lokal kandidat 6 november 2026
 
 Håkan har förenklat det beställda mejlflödet till TXT med orderns nyckeluppgifter. RESEND_API_KEY är verifierad som hemlig Site-inställning. Befintlig GitHub-main 3199fc5 och öppna PR 64/90/92/93 kontrollerade; dessa lämnas orörda.

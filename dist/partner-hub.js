@@ -22,7 +22,8 @@
     const links = sales().map(cat=>jump('partner-hub-'+cat,label[cat],cat==='consumer'?'Kunder, produkter och ordrar':'Kunder, portföljprodukter och offerter'));
     if (estate()) links.push(jump('estate-home','Fastigheter','Bestånd, inflyttningar och ärenden'));
     else if(property()) links.push(jump('property-intake','Inflyttningsservice'),jump('property-registrations','Serviceärenden'));
-    if(P.getPartner().type==='employee')links.push(jump('employee-overview','Personalerbjudanden'));
+    if(P.commerce?.enabled()&&A.allowed('commerce-links'))links.push(['commerce-links','Kunder & orderkoppling']);
+      if(P.getPartner().type==='employee')links.push(jump('employee-overview','Personalerbjudanden'));
     return links.join('') || '<p>Inga tjänster har aktiverats.</p>';
   }
   function salesPage(category) {
@@ -89,6 +90,7 @@
     if(current==='partner-hub-services'){
       if(property())links.push([estate()?'estate-home':'property-intake','Fastigheter & inflyttningar'],[estate()?'estate-cases':'property-registrations','Inflyttningsärenden']);
       if(sales().length){links.push(['order-list','Ordrar & resultat'],['order-customers','Kunder'],['products','Produkter & prislistor']);if(P.getPartner().crmMode==='portal'&&A.allowed('crm'))links.push(['crm','Kunddialoger']);}
+      if(P.commerce?.enabled()&&A.allowed('commerce-links'))links.push(['commerce-links','Kunder & orderkoppling']);
       if(P.getPartner().type==='employee')links.push(['employee-overview','Personalerbjudanden']);
     }else if(current==='partner-hub-results'){
       if(property())links.push(['property-results','Kunder & kickback']);
