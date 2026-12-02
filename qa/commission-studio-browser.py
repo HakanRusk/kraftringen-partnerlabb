@@ -11,7 +11,7 @@ async def main():
         page.on('pageerror',lambda e:errors.append(str(e)))
         await page.goto(BASE+'#test-users')
         await page.locator('[data-pu-login="demo-admin"]').click()
-        await page.get_by_role('button',name='Provisionsmodeller',exact=True).click()
+        await page.goto(BASE+'#legacy-commission-studio')
         frame=page.frame_locator('iframe')
         await expect(frame.locator('#title')).to_have_text('Partner & modell')
         for view,title in [('versions','Modellversioner'),('simulation','Simulering'),('comparison','Jämför versioner'),('tests','Beslut & tester'),('report','Provisionsrapport')]:

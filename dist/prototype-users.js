@@ -77,11 +77,13 @@
     if(['estate-portfolio','estate-home','estate-cases','estate-register'].includes(page))return (current().role==='manager' || internal() && P.partnerHub?.active()) && P.estatePortfolio?.enabled(P.partner);
     if(page.startsWith('partner-hub-'))return !isCustomer() && (!internal() || P.partnerHub?.active());
     if(isCustomer())return ['customer-home','customer-contracts','customer-cases','customer-catalog'].includes(page);
-    if(['user-admin','product-access','settings','commission-models'].includes(page))return admin();
+    if(['user-admin','product-access','settings','commission-models','price-admin','commerce-demo','legacy-commission-studio'].includes(page))return admin();
+    if(page==='shared-commission')return internal()||current().role==='manager';
+    if(page==='commerce-links')return internal()||current().role==='manager';
     if(internal())return true;
     if(page==='employee-overview')return P.getPartner(current().partner)?.type==='employee';
     if(partnerPages.has(page))return true;
-    if(current().role==='manager'&&['order-commission','crm','crm-customers','crm-pipeline','crm-activities'].includes(page))return true;
+    if(current().role==='manager'&&['order-commission','legacy-order-commission','crm','crm-customers','crm-pipeline','crm-activities'].includes(page))return true;
     // Non-sales partners retain their own existing workflows, never other partners' views.
     return current().role==='manager'&&P.getPartner(current().partner)?.type==='property'&&['property-partnership','property-default','property-overview','movein','property-registrations','property-intake','property-manual','property-import','property-results'].includes(page);
   }

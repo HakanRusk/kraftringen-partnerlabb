@@ -11,6 +11,37 @@ Privat Sites-inloggning gäller; källkoden är publik.
 Verifierad publiceringsstatus och kvarstående kontroller finns i WORKLOG.md
 och GITHUB-STATUS.md. Utvecklingsagent och schemaläggning aktiveras separat.
 
+## Gemensamma kunder, priser och provision
+
+Administratören kan öppna **Testdata & affärsdatum → Installera testpaket
+2026–2027**. Paketet lägger till 48 sammanhängande orderfall och ett
+årsskiftesutkast utan att ersätta äldre data. CRM-affärer, kundregistret,
+prisversioner, orderhistorik och provisionsrapporter delar portalens sparning.
+Alternativet **Börja med befintliga data** aktiverar administration utan testpaket;
+efter egna modeller har skapats installeras inte paketet över dem.
+
+Prisadministration hanterar standard-, partner- och kampanjpriser samt
+individuella demofferter. Ett utkast med ändrat pris kräver aktiv granskning;
+registrerade orderkopior och låsta provisionsmånader bevaras. Kanalekonomi
+fördelar direkta/gemensamma kostnader och hämtar provision via samma order-ID.
+Saknad kostnadstäckning eller provisionsmodell blockerar CAC.
+
+[Dataflöden, gränser och testfall](docs/SHARED-COMMERCE.md). Alla belopp och
+kunder är fiktiva. Ändringen är ett PR-underlag; publicerad version framgår av
+WORKLOG. Lokal rollstyrning ersätter inte serverbaserad behörighet.
+
+## Fastighetsbestånd och äldre testdata
+
+Varje fastighet visar sin elnätsägare. Lägenheterna visar separat status och
+namngiven avtalspart för elnät respektive elhandel. Vid eget hyresgästansvar
+visas namngiven ansvarig och **Okänd status – hyresgästen ansvarar själv**;
+ansvaret innebär inte att avtalsparten är verifierad.
+
+Det ursprungliga fiktiva beståndet kompletteras vid läsning. Administratören kan
+spara uppgraderingen via **Testdata & affärsdatum → Uppdatera äldre testdata**.
+Sparade avtalsfakta, egna nätägare, orderhistorik och prisversioner behålls.
+Importerade fastigheter får okänd nätägare tills underlaget kompletterats.
+
 ## Gemensamt periodurval
 
 Ett enda periodfält visar vald månad, vecka, år eller datumperiod. Ett klick

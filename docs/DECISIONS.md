@@ -514,3 +514,20 @@ Ingen verklig anslutning, kunddata eller publicering ingår i detta pass.
 Systemspecifika fält/koder, säker serverlagring och behörighet återstår enligt
 [ESTATE-INTEGRATION.md](ESTATE-INTEGRATION.md); specifikationens målarkitektur
 är inte en redan driftsatt integration.
+
+### Gemensamma prototypdataflöden · 2 december 2026
+
+Håkan har beställt att tidigare HTML-prototyper integreras i portalens dataflöden
+och testdata: kunder, ordrar, priser och provision. Genomförandet använder
+befintligt orderregister och separat bevarade historiska rapporter, med fiktiva
+pris-/provisionsvillkor och uttryckligt testpaket. Det innebär inte godkännande
+av verkliga affärsvillkor, backend, kunddata eller nya externa integrationer.
+Se [SHARED-COMMERCE.md](SHARED-COMMERCE.md) för konkreta prototypregler.
+
+### P-18 · Nätägare och avtalsparter, 2 december 2026
+
+Håkan beställer elnätsägare per fastighet, separata nät-/elhandelsstatusar per
+lägenhet och namngiven fastighetsägare/hyresgäst som avtalspart. När hyresgästen
+ansvarar själv visas uttryckligen okänd avtalsstatus; känd ansvarig person är
+inte automatiskt verifierad avtalspart. Äldre testdata kompletteras additivt.
+Sparade avtalsfakta har företräde framför nya fiktiva grundexempel.

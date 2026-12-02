@@ -159,6 +159,7 @@
     if (note) changes.push(note);
     if (old && !changes.length) return {ok:true,id:old.id};
     row.events = [{at:now,text:changes.join('\n')},...previousEvents];
+    if(old?.customerId&&P.commerce?.enabled())return P.commerce.saveLinkedCRM(row,old);
     const next = old ? allRows().map(item=>item===old?row:item) : [...allRows(),row];
     if (!commit(next)) return {ok:false,error:'Kunde inte spara. Tidigare uppgifter har behållits och formuläret ligger kvar.'};
     return {ok:true,id:row.id};
@@ -281,6 +282,7 @@
       ${row?`<details class="crm-history"><summary>Historik & anteckningar</summary>${(Array.isArray(row.events)?row.events:[]).filter(ev=>ev&&typeof ev.text==='string').map(ev=>`<article><small>${e(displayDate(ev.at))}</small><p>${e(historyText(ev.text))}</p></article>`).join('')||'<p>Ingen historik ännu.</p>'}</details>`:''}
     </form>`,()=>{
       const form=document.querySelector('#crm-customer-form'), error=document.querySelector('#crm-form-error');
+      if(row&&P.commerce?.enabled()){const action=document.createElement('button');action.type='button';action.className='btn btn-primary';action.textContent=row.orderId?'Öppna kopplad order':'Skapa orderutkast';action.onclick=()=>P.commerceUI.openDeal(row.id);form.prepend(action);}
       const next=document.querySelector('#crm-next'),lost=document.querySelector('#crm-lost');
       const won=document.querySelector('#crm-won-guidance');
       const updateWon=()=>{
