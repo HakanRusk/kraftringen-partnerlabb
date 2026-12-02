@@ -30,11 +30,38 @@ async def main():
         with zipfile.ZipFile(await download.path()) as book:
             assert 'xl/workbook.xml' in book.namelist()
             assert 'Fakturaunderlag' in book.read('xl/workbook.xml').decode()
+        # Year-crossing UI and actual downloads for all three partner types.
+        for partner in ['f1','b1','e1']:
+            await frame.locator('#partner').select_option(partner)
+            await frame.locator('#nav [data-go="versions"]').click()
+            await frame.locator('[data-addversion]').click()
+            await expect(frame.locator('[name="from"]')).to_have_value('2027-01-01')
+            await expect(frame.locator('[name="to"]')).to_have_value('2027-12-31')
+            await frame.locator('#modelform button[type="submit"]').click()
+            await frame.locator('#to').fill('2027-02')
+            await frame.locator('#to').dispatch_event('change')
+            await frame.locator('#from').fill('2026-12')
+            await frame.locator('#from').dispatch_event('change')
+            await frame.locator('#nav [data-go="report"]').click()
+            await expect(frame.locator('[data-export]')).to_have_count(3)
+            async with page.expect_download() as exported:
+                await frame.locator('#exportsummary').click()
+            workbook=await exported.value
+            assert workbook.suggested_filename==f'DEMO-{partner}-2026-12-2027-02.xlsx'
+            with zipfile.ZipFile(await workbook.path()) as book:
+                from xml.etree import ElementTree as ET
+                ns={'m':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+                strings=[''.join(t.itertext()) for t in ET.fromstring(book.read('xl/sharedStrings.xml')).findall('m:si',ns)]
+                rows=ET.fromstring(book.read('xl/worksheets/sheet2.xml')).findall('m:sheetData/m:row',ns)
+                assert len(rows)==4
+                dates=[strings[int(row.find('m:c/m:v',ns).text)] for row in rows[1:]]
+                assert dates==['2026-12','2027-01','2027-02'],dates
+                assert len([n for n in book.namelist() if n.startswith('xl/worksheets/sheet') and n.endswith('.xml')])==5
         await page.get_by_role('button',name='Logga ut',exact=True).click()
         await expect(page.locator('iframe')).to_have_count(0)
         await page.goto(BASE+'admin-studio/index.html')
         await expect(page.get_by_role('heading',name='Öppna via administrationen')).to_be_visible()
         assert not errors,errors
-        print('PASS integrated studio: six views, five months, XLSX, logout, direct URL denial')
+        print('PASS integrated studio: six views, five months, three partner types across years with actual XLSX, logout, direct URL denial')
         await browser.close()
 asyncio.run(main())
