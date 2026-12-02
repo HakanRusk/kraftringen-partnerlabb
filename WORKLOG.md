@@ -1,3 +1,18 @@
+# Elnätsägare, avtalsparter och äldre testdata · 2 december 2026
+
+Fortsättning i PR #134 efter Håkans beställning. Bas `e3528b1`: GitHub CI
+46957831470 klarade Node/DOM, Chromium och QA gate. Denna uppdatering visar
+nätägare per fastighet och oberoende namngivna avtalsparter för nät/handel.
+Eget hyresgästansvar visas uttryckligen som okänd avtalsstatus/avtalspart.
+
+Äldre bestånd normaliseras utan skrivning vid läsning; administratörens
+uppgraderingsknapp sparar tillägg atomärt. Befintliga fakta/händelser skyddas,
+nya importer får okända uppgifter och historiska priser skapas inte i efterhand.
+Äldre orders befintliga kanalindelning bevaras. Sparfel återställs och upprepad
+uppgradering är idempotent. Verifierat: 34 lokala Node/DOM-sviter gröna samt
+webbläsarkontroll av uppgradering, två nätägare, ägare, hyresgäst och eget ansvar.
+Chromium-CI har utökade kontroller på 320/390/1440 px. Ingen merge/publicering.
+
 # Gemensamma kund-, order-, pris- och provisionsflöden · 2 december 2026
 
 Utvecklingsgren `codex/integrate-html-prototypes`, bas main `32e10ac` (PR #133).

@@ -17,7 +17,13 @@ async def main():
             await page.goto(BASE+'#test-users')
             await page.locator('[data-pu-login="demo-estate-manager"]').click()
             await expect(page.locator('h1')).to_have_text('Mina fastigheter')
+            await expect(page.locator('[data-building="building-0"] summary')).to_contain_text('Elnätsägare: Exempelnät AB')
+            await expect(page.locator('[data-building="building-1"] summary')).to_contain_text('Södra Testnät AB')
+            await page.locator('[data-unit-search]').fill('1101')
+            await expect(page.locator('[data-unit-address]:visible')).to_contain_text('Okänd status – hyresgästen ansvarar själv')
+            await expect(page.locator('[data-unit-address]:visible')).to_contain_text('Robin Exempel ansvarar själv')
             await page.locator('[data-unit-search]').fill('1002')
+            await expect(page.locator('[data-unit-address]:visible')).to_contain_text('Hyresgäst: Alex Exempel')
             await expect(page.locator('[data-estate-viewing="a2"]')).to_be_visible()
             assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
             await page.screenshot(path=str(OUT/f'report-estate-{width}.png'))

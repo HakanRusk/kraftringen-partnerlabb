@@ -95,3 +95,29 @@ har lagts till. Befintligt uttryckligt testmejlflöde är separat.
 offertspärr, gemensamma rapporter, historiska lås, kostnader, roller, omladdning,
 sparfel och flikkonflikt. `qa/commerce-browser.py` ingår i Chromium-CI och provar
 utkast, CRM-order, faktisk XLSX, kostnadstäckning, omladdning och partneråtkomst.
+
+## Äldre testdata och fastighetsregister (tillägg 2 december)
+
+`EstateContracts.normalizeRegistry` läser äldre bestånd som version 2 och
+bevarar okända/tillkommande fält. Fastighetens `networkOwner` innehåller namn,
+källa och uppdateringstid. Lägenhetens `contracts.network` och `contracts.trade`
+är märkta fiktiva grundexempel; sparade `estateContractFacts` och
+`estateContractMeta` har alltid företräde. Eget ansvar lagras per avtalsdel som
+`quality: tenant_managed` och `responsibleName`. Det ger okänd status och
+okänd faktisk avtalspart, inte ett påhittat aktivt hyresgästavtal.
+
+Avtalsprojektorn behåller sina fyra befintliga faktfält. Metadata kompletteras
+med `holderRef` och valfritt `holderName` tillsammans med `holderRole`.
+Äldre händelser utan namn kan fortfarande läsas; då visas namn saknas.
+Fysisk uthyrning, beställningar och faktisk avtalsstatus är fortfarande skilda.
+
+Det ursprungliga beståndet har Exempelnät AB (Exempelgatan 4) och Södra Testnät AB
+(Parkvägen 8). Lägenhet 1001 visar Exempelfastigheter AB som avtalspart, 1002
+Alex Exempel och 1101 Robin Exempel som själv ansvarig med okända avtal.
+Samtliga är fiktiva. Egna fastigheter eller lägenheter får inga gissade avtal.
+
+Adminens Uppdatera äldre testdata sparar även saknade tilläggsfält på äldre
+order-/CRM-rader. Känd kanal behålls; saknad historisk kund-/priskopia blir null.
+Endast utkast får en aktuell kundkopia. Ingen retroaktiv prisversion eller
+provisionsrätt skapas. Registrerade orderdatum/statushistorik och existerande
+kopplingar ändras inte. Åtgärden är atomisk, idempotent och flikkonfliktskyddad.

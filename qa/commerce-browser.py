@@ -15,6 +15,8 @@ async def main():
         await page.get_by_role('button', name='Testdata & affärsdatum', exact=True).click()
         await page.get_by_role('button', name='Installera testpaket 2026–2027', exact=True).click()
         await expect(page.locator('#co-clock')).to_be_visible()
+        await page.get_by_role('button', name='Uppdatera äldre testdata', exact=True).click()
+        await expect(page.locator('[role=status]')).to_contain_text('Äldre testdata är uppdaterade')
         await page.locator('#co-clock [name="date"]').fill('2027-01-01')
         await page.locator('#co-clock button').click()
         await page.get_by_role('button', name='Öppna årsskiftesutkast', exact=True).click()

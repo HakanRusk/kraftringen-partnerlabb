@@ -30,6 +30,18 @@ Saknad kostnadstäckning eller provisionsmodell blockerar CAC.
 kunder är fiktiva. Ändringen är ett PR-underlag; publicerad version framgår av
 WORKLOG. Lokal rollstyrning ersätter inte serverbaserad behörighet.
 
+## Fastighetsbestånd och äldre testdata
+
+Varje fastighet visar sin elnätsägare. Lägenheterna visar separat status och
+namngiven avtalspart för elnät respektive elhandel. Vid eget hyresgästansvar
+visas namngiven ansvarig och **Okänd status – hyresgästen ansvarar själv**;
+ansvaret innebär inte att avtalsparten är verifierad.
+
+Det ursprungliga fiktiva beståndet kompletteras vid läsning. Administratören kan
+spara uppgraderingen via **Testdata & affärsdatum → Uppdatera äldre testdata**.
+Sparade avtalsfakta, egna nätägare, orderhistorik och prisversioner behålls.
+Importerade fastigheter får okänd nätägare tills underlaget kompletterats.
+
 ## Gemensamt periodurval
 
 Ett enda periodfält visar vald månad, vecka, år eller datumperiod. Ett klick

@@ -11,7 +11,7 @@
     return {schemaVersion:'1.0',eventId:`${id}-r${revision}`,eventType:'contract.snapshot',sourceSystem:'dynamics365',sourceEnvironment:'test',
       sourceRecordId:id,sourceRevision:String(revision),occurredAt:time,mappingRef:'map-test-a1',
       contract:{sourceContractId:id,kind,meteringPointId:'000000000000000001',lifecycle:endsOn?'termination_scheduled':'active',
-        startsOn,endsOn,holderRef:holder,holderRole:holder==='landlord'?'landlord':'tenant',payerRef:holder,
+        startsOn,endsOn,holderName:holder==='landlord'?'Exempelfastigheter AB':holder==='tenant-1'?'Alex Exempel':'Kim Testsson',holderRef:holder,holderRole:holder==='landlord'?'landlord':'tenant',payerRef:holder,
         sourceUpdatedAt:time,updatedAt:time,verification:{state:'verified',originSystem:kind==='network'?'nätägare-test-via-crm':'gazelle-test-via-crm',
           originRecordId:'business-'+id+'-'+revision,verifiedAt:time,evidenceType:'business-confirmation'}}};
   }

@@ -19,6 +19,49 @@
   const contractId = event => 'contract:' + encodeURIComponent(JSON.stringify([event.sourceSystem,event.sourceEnvironment,event.contract.kind,event.contract.sourceContractId]));
   const empty = () => ({version:1, inbox:[], history:[], records:[], quarantine:[]});
 
+  // Additive compatibility for the original fictional property registry. Never infer
+  // contracts for imported properties, service orders or saved contract evidence.
+  function normalizeRegistry(input, {partner, ownerName, protectedUnits = []} = {}) {
+    const result = copy(input);
+    result.version = 2;
+    const addresses = {'building-0':'Exempelgatan 4','building-1':'Parkvägen 8'};
+    const sampleBuilding = b => partner === 'estate1' && addresses[b.id] === b.address && b.city === 'Lund' && String(b.postcode).replace(/\s/g,'') === '22222';
+    for (const b of result.buildings) {
+      if (!Object.hasOwn(b,'networkOwner')) b.networkOwner = sampleBuilding(b)
+        ? {name:b.id === 'building-0' ? 'Exempelnät AB' : 'Södra Testnät AB',source:'fictional',updatedAt:'2026-12-02T10:00:00Z'}
+        : {name:null,source:'unknown',updatedAt:null};
+    }
+    for (const u of result.units) {
+      const b = result.buildings.find(b => b.id === u.building);
+      if (Object.hasOwn(u,'contracts')) continue;
+      u.contracts = {network:{fact:null,meta:{quality:'missing'}},trade:{fact:null,meta:{quality:'missing'}}};
+      if (!b || !sampleBuilding(b) || protectedUnits.includes(u.id)) continue;
+      const expected = {a1:['building-0','1001'],a2:['building-0','1002'],b1:['building-1','1101']}[u.id];
+      if (!expected || expected[0] !== u.building || expected[1] !== u.number) continue;
+      for (const kind of kinds) {
+        if (u.id === 'b1') {
+          u.contracts[kind] = {fact:null,meta:{quality:'tenant_managed',responsibleName:'Robin Exempel',responsibilitySince:'2026-12-01',source:'fictional'}};
+        } else {
+          const role = u.id === 'a1' ? 'landlord' : 'tenant';
+          u.contracts[kind] = {
+            fact:{contractId:'DEMO-'+u.id+'-'+kind,status:'active',endsOn:null,updatedAt:'2026-12-02T10:00:00Z'},
+            meta:{quality:'verified',source:'fictional',holderRole:role,holderName:role === 'landlord' ? ownerName : 'Alex Exempel',holderRef:role === 'landlord' ? partner : 'demo-tenant-a2',startsOn:'2026-01-01'}
+          };
+        }
+      }
+    }
+    return result;
+  }
+
+  function holder(fact, meta = {}, at = localDate()) {
+    const status = describe(fact,{at,meta,legacy:!meta.quality});
+    if (meta.quality === 'tenant_managed') return {role:'unknown',name:null,label:'Avtalspart okänd',responsibility:'Hyresgästen '+(text(meta.responsibleName)?meta.responsibleName:'(namn saknas)')+' ansvarar själv'};
+    if (status.source === 'unknown') return {role:'unknown',name:null,label:'Avtalspart okänd'};
+    const role = meta.holderRole || fact?.holderRole, name = meta.holderName || fact?.holderName;
+    const label = {landlord:'Fastighetsägare',tenant:'Hyresgäst'}[role];
+    return label ? {role,name:text(name)?name:null,label:label+': '+(text(name)?name:'namn saknas')} : {role:'unknown',name:null,label:'Avtalspart okänd'};
+  }
+
   function validate(event) {
     if (!event || event.schemaVersion !== '1.0' || event.eventType !== 'contract.snapshot' ||
         !['eventId','sourceSystem','sourceEnvironment','sourceRecordId','mappingRef'].every(k => text(event[k])) ||
@@ -28,6 +71,7 @@
         !date(c.startsOn) || !(c.endsOn === null || date(c.endsOn)) ||
         (c.endsOn !== null && c.endsOn < c.startsOn) || !timestamp(c.updatedAt) || !timestamp(c.sourceUpdatedAt) ||
         !text(c.holderRef) || !['tenant','landlord'].includes(c.holderRole) || !text(c.payerRef)) return 'SCHEMA_INVALID';
+    if (c.holderName !== undefined && !text(c.holderName)) return 'SCHEMA_INVALID';
     if (!lifecycles.includes(c.lifecycle)) return 'STATUS_UNMAPPED';
     if ((c.lifecycle === 'active' && c.endsOn !== null) ||
         (['termination_scheduled','ended'].includes(c.lifecycle) && c.endsOn === null) ||
@@ -122,7 +166,7 @@
       const c = chosen.contract;
       facts[kind] = {contractId:chosen.contractId,status:c.endsOn ? (asOf > c.endsOn ? 'ended' : 'termination_scheduled') : 'active',endsOn:c.endsOn,updatedAt:c.updatedAt};
       Object.assign(meta,{quality:'verified',originSystem:c.verification.originSystem,verificationRef:c.verification.originRecordId,
-        sourceUpdatedAt:c.sourceUpdatedAt,holderRole:c.holderRole,payerRef:c.payerRef,startsOn:c.startsOn,
+        sourceUpdatedAt:c.sourceUpdatedAt,holderRole:c.holderRole,holderRef:c.holderRef,holderName:c.holderName || null,payerRef:c.payerRef,startsOn:c.startsOn,
         currentContractVerified:!!current.length,
         stale:!timestamp(lastSuccessfulSyncAt) || Date.parse(now)-Date.parse(lastSuccessfulSyncAt)>staleAfterMs});
     }
@@ -131,6 +175,7 @@
 
   function describe(fact, {at, meta = {}, legacy = false} = {}) {
     const missing = {label:'Underlag saknas',source:'unknown'};
+    if (meta.quality === 'tenant_managed') return {...missing,label:'Okänd status – hyresgästen ansvarar själv'};
     if (meta.quality === 'conflict') return {...missing,label:'Motstridigt avtalsunderlag – behöver verifieras'};
     if (meta.quality === 'withdrawn') return {...missing,label:'Avtalsunderlaget har återkallats – behöver verifieras'};
     if (meta.quality && meta.quality !== 'verified') return missing;
@@ -144,5 +189,5 @@
     return {label,source:legacy?'legacy':'facts',contractId:fact.contractId,updatedAt:fact.updatedAt,stale:meta.stale === true};
   }
 
-  return {empty,ingest,project,describe,date,timestamp,localDate,contractId,validate};
+  return {normalizeRegistry,holder,empty,ingest,project,describe,date,timestamp,localDate,contractId,validate};
 });

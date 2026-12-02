@@ -523,3 +523,11 @@ befintligt orderregister och separat bevarade historiska rapporter, med fiktiva
 pris-/provisionsvillkor och uttryckligt testpaket. Det innebär inte godkännande
 av verkliga affärsvillkor, backend, kunddata eller nya externa integrationer.
 Se [SHARED-COMMERCE.md](SHARED-COMMERCE.md) för konkreta prototypregler.
+
+### P-18 · Nätägare och avtalsparter, 2 december 2026
+
+Håkan beställer elnätsägare per fastighet, separata nät-/elhandelsstatusar per
+lägenhet och namngiven fastighetsägare/hyresgäst som avtalspart. När hyresgästen
+ansvarar själv visas uttryckligen okänd avtalsstatus; känd ansvarig person är
+inte automatiskt verifierad avtalspart. Äldre testdata kompletteras additivt.
+Sparade avtalsfakta har företräde framför nya fiktiva grundexempel.
