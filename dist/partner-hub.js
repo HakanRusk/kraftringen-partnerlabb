@@ -22,7 +22,7 @@
     const links = sales().map(cat=>jump('partner-hub-'+cat,label[cat],cat==='consumer'?'Kunder, produkter och ordrar':'Kunder, portföljprodukter och offerter'));
     if (estate()) links.push(jump('estate-home','Fastigheter','Bestånd, inflyttningar och ärenden'));
     else if(property()) links.push(jump('property-intake','Inflyttningsservice'),jump('property-registrations','Serviceärenden'));
-    if(P.commerce?.enabled()&&A.allowed('commerce-links'))links.push(['commerce-links','Kunder & orderkoppling']);
+    if(P.commerce?.enabled()&&A.allowed('commerce-links'))links.push(jump('commerce-links','Kunder & orderkoppling'));
       if(P.getPartner().type==='employee')links.push(jump('employee-overview','Personalerbjudanden'));
     return links.join('') || '<p>Inga tjänster har aktiverats.</p>';
   }
