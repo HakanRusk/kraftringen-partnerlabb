@@ -152,6 +152,7 @@
     if(!inScope(P.partner))return {ok:false,message:'Välj en säljpartners demovy.'};
     const old=id?orders().find(r=>r.id===id):null;
     if(id&&!old)return {ok:false,message:'Ordern finns inte i denna partnerdomän.'};
+    if(old?.sourceDealId&&input.customerId!==old.customerId)return {ok:false,message:'Ordern är kopplad till CRM-affärens kund. Skapa en separat affär för en annan kund.'};
     if(old?.mailAttempt)return {ok:false,message:'Orderversionen är låst av ett utskicksförsök. Bevara underlaget för avstämning.'};
     const correcting=!!old&&old.status!=='draft'&&P.prototypeUsers?.canManage();
     if(correcting&&!clean(input.correctionReason))return {ok:false,message:'Ange orsaken till rättningen.'};
