@@ -1264,3 +1264,25 @@ Håkan svarade ”Ja” på det konkreta förslaget att lägga den förberedda a
 Användaren kunde varken öppna inbäddningen eller den externa länken i v43. Beroendet av separat privat Sites-origin ersätts med lokal studio under portalens egen privata adress. Den exakta orsaken i användarens webbläsare är inte verifierad. Ingen åtkomst breddas eller verklig beräkning ändras. Direkt barn-URL laddar inga demoskript; administratörens portalroute krävs. Gamla lokala studiodata på den separata adressen lämnas kvar.
 
 Lokalt: 31 Node/DOM-sviter godkända; Chromium via browserpreview visar inbäddad studio och fastighetspartnerns månadsrapport. Ny CI-regression testar de sex vyerna, maj–september, faktisk XLSX-nedladdning, direkt-URL och utloggning. Publicering och CI återstår vid denna kandidatpost.
+
+## 2026-12-02 · Godkänd flerårig Provisionsstudio
+
+Håkan svarade ”Ja” på att lägga den lokala kandidaten 0749cb0 på GitHub som PR
+och, efter grön CI och produktionsbygge, publicera en ny privat version. Efter
+avbruten körmiljö bad Håkan ”Försök igen”. Arbetskopian återställdes av miljön;
+ändringarna återskapades från samtalets dokumenterade implementation på samma
+GitHub-main 991c044c67ae7f3cb89577e3650b66691a68d804. Ny commitidentitet; den gamla
+SHA:n påstås inte vara återställd. Överföring sker filvis till egen gren via
+GitHub-anslutningen eftersom vanlig git-push saknade autentisering.
+
+Omfattning: fleråriga månadsurval, fortsatta sammanhängande modellperioder,
+rätt kvalificeringsdatum, bevarade snapshots och avräkning med låsta
+förskottsgruppers egna regler. Excel återanvänder rapportlogik. Sex demopartners,
+tre typer, årsskifte/skottår, luckor/överlapp, omladdning och sparfel/flikkonflikt
+kontrolleras. XLSX med fem blad skrivs och återläses. Chromiumtest har utökats
+med 2027-version via formulär och faktisk nedladdning för alla tre typer.
+
+De tidigare lokala körningarna passerade 32 sviter och produktionsbygget.
+Aktuell körning och CI verifieras igen före integration. Windows/Spara-dialog
+är inte verifierad. Inga andra PR:er, verkliga villkor, integrationer eller
+åtkomstinställningar ingår. Slutlig CI-/publiceringskvittens följer separat.
