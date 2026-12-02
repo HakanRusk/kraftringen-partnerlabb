@@ -63,7 +63,7 @@
   }});
   function group(id) {
     if(main.some(([key])=>key===id))return id;
-    if(['order-list','order-commission','property-results'].includes(id))return 'partner-hub-results';
+    if(['order-list','order-commission','legacy-order-commission','shared-commission','property-results'].includes(id))return 'partner-hub-results';
     if(['academy','academy-library','product-facts','support'].includes(id))return 'partner-hub-learning';
     if(id==='property-partnership')return 'partner-hub-agreement';
     return 'partner-hub-services';
@@ -93,6 +93,7 @@
       if(P.commerce?.enabled()&&A.allowed('commerce-links'))links.push(['commerce-links','Kunder & orderkoppling']);
       if(P.getPartner().type==='employee')links.push(['employee-overview','Personalerbjudanden']);
     }else if(current==='partner-hub-results'){
+      if(P.commerce?.data().models[P.partner]&&A.allowed('shared-commission'))links.push(['shared-commission','Gemensam provisionsrapport']);
       if(property())links.push(['property-results','Kunder & kickback']);
       if(sales().length){if(A.allowed('order-commission'))links.push(['order-commission','Provision & fakturaunderlag']);links.push(['order-list','Ordrar & resultat']);}
     }else if(current==='partner-hub-learning'){

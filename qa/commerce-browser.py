@@ -58,6 +58,11 @@ async def main():
         await expect(page.locator('[data-co-approve]')).to_have_count(0)
         await page.goto(BASE + '#price-admin')
         await expect(page.get_by_role('heading', name='Prisadministration', exact=True)).to_have_count(0)
+        await page.goto(BASE + '#test-users')
+        await page.locator('[data-pu-login="demo-estate-manager"]').click()
+        await page.get_by_role('button', name='Resultat & ersättning', exact=True).click()
+        await page.get_by_role('button', name='Gemensam provisionsrapport', exact=True).click()
+        await expect(page.locator('#view')).to_contain_text('1 500 kr')
         assert not errors, errors
         await browser.close()
         print('PASS shared browser flow: year-end draft review, CRM order, XLSX, channel coverage, reload and partner roles')
