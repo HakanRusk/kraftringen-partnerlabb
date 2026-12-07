@@ -51,7 +51,7 @@
   const networkOwner = u => buildings().find(b=>b.id===u.building)?.networkOwner;
   const grid = u => networkOwner(u)?.name || 'Nätägare okänd – behöver kompletteras';
   const address = u => buildings().find(b=>b.id===u.building)?.address + ', lgh ' + u.number;
-  const enabled = id => (P.testServices?.has(id,'property') ?? true) && (P.state.estateFeatures?.[id] ?? (id === 'estate1' || !!P.testServices?.has(id,'property')));
+  const enabled = id => (P.testServices?.has(id,'property') ?? true) && (P.state.estateFeatures?.[id] ?? (id === 'estate1' || id === 'syd' || P.state.previewServices?.[id]?.includes('property') || !!P.state.estateRegistry?.[id]));
   const canUse = () => P.prototypeUsers?.allowed('estate-portfolio') && P.role === 'partner';
   const today = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const events = u => P.state.estateEvents?.[P.partner]?.[u.id] || [];
