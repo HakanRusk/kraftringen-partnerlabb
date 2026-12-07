@@ -85,10 +85,10 @@
     const id = P.role === 'partner' ? P.partner : P.selectedPartnerId;
     if (typeof id !== 'string' || reserved.has(id)) return null;
     const partner = P.getPartner(id);
-    return partner?.type === 'property' ? partner : null;
+    return (P.testServices?.has(partner?.id,'property')??partner?.type === 'property') ? partner : null;
   }
   function getFocus(id = current()?.id) {
-    if (!id || current()?.id !== id || reserved.has(id) || P.getPartner(id)?.type !== 'property') return [];
+    if (!id || current()?.id !== id || reserved.has(id) || !(P.testServices?.has(id,'property')??P.getPartner(id)?.type === 'property')) return [];
     const root = P.state.propertyPartnership;
     const entry = plain(root) && own(root, id) ? root[id] : null;
     return plain(entry) && own(entry, 'focus') && Array.isArray(entry.focus)

@@ -10,7 +10,7 @@
   const cache = new Map();
   let generation = 0, storageWarning = '', receipt = null, previousContext = '';
   const $ = selector => document.querySelector(selector);
-  const isProperty = id => P.getPartner(id)?.type === 'property';
+  const isProperty = id => (P.testServices?.has(id,'property')??P.getPartner(id)?.type === 'property');
   const allowed = () => P.role === 'partner' && isProperty(P.partner);
   const context = () => `${P.partner}:${P.page}`;
   const emptyFields = () => Object.fromEntries(Object.keys(limits).map(key => [key, '']));
@@ -59,7 +59,7 @@
   function clearDrafts() {
     generation++; cache.clear(); receipt = null; storageWarning = '';
     let ok = true;
-    for (const partner of P.partnerRegistry.filter(item => item.type === 'property')) for (const mode of ['manual','import']) if (!clearDraft(mode, partner.id)) ok = false;
+    for (const partner of P.partnerRegistry.filter(item => (P.testServices?.has(item.id,'property')??item.type === 'property'))) for (const mode of ['manual','import']) if (!clearDraft(mode, partner.id)) ok = false;
     return ok;
   }
   function rowErrors(fields) {

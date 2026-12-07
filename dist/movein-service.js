@@ -8,7 +8,7 @@
   const processingLabels = { pending: 'Återstår', handling: 'Pågår · demo', confirmed: 'Handläggning klar · demo' };
   const offerLabels = { undecided: 'Ej registrerat i demo', chosen: 'Registrerat val · demo', declined: 'Avböjt · demo' };
   let search = '', partnerFilter = 'all', statusFilter = 'all';
-  const propertyPartners = () => P.partnerRegistry.filter(partner => partner.type === 'property');
+  const propertyPartners = () => P.partnerRegistry.filter(partner => (P.testServices?.has(partner.id,'property')??partner.type === 'property'));
   const now = () => new Date().toISOString();
   const event = (text, visibility = 'shared', actor = P.role === 'internal' ? 'Kraftringen · intern demo' : (P.partners[P.partner] || 'Fastighetspartner') + ' · demo') => ({ at: now(), actor, text, visibility });
   const text = value => typeof value === 'string' ? value.trim() : '';
@@ -54,7 +54,7 @@
   }
   function rows(partnerId) {
     init();
-    return P.state.moveins.filter(row => caseRow(row) && P.getPartner(row.partner)?.type === 'property' && (!partnerId || row.partner === partnerId) && (P.role === 'internal' || row.partner === P.partner)).slice().sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+    return P.state.moveins.filter(row => caseRow(row) && (P.testServices?.has(row.partner,'property')??P.getPartner(row.partner)?.type === 'property') && (!partnerId || row.partner === partnerId) && (P.role === 'internal' || row.partner === P.partner)).slice().sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
   }
   function statusLabel(row) {
     if (partnerIntake(row) && (row.handoverStatus || 'draft') === 'draft') return authorityReady(row) ? (canForward(row) ? 'Klart att förmedla' : 'Underlag behöver kompletteras') : 'Fullmakt saknas';
@@ -65,7 +65,7 @@
   }
   function createPartnerRecords(inputRows, options = {}) {
     const result = { ok: false, saved: false, created: [], duplicates: [], errors: [] };
-    if (P.role !== 'partner' || P.getPartner(P.partner)?.type !== 'property') { result.errors.push({ index: -1, message: 'Byt till fastighetsbolagets arbetsyta för att registrera underlag.' }); return result; }
+    if (P.role !== 'partner' || (P.testServices && !P.demoMode && !P.testServices.right('move')) || !(P.testServices?.has(P.partner,'property')??P.getPartner(P.partner)?.type === 'property')) { result.errors.push({ index: -1, message: 'Byt till fastighetsbolagets arbetsyta för att registrera underlag.' }); return result; }
     if (!Array.isArray(inputRows) || !inputRows.length || inputRows.length > 500 || !['manual', 'excel'].includes(options.source)) { result.errors.push({ index: -1, message: 'Registrera mellan en och 500 rader manuellt eller från Excel.' }); return result; }
     const batchId = text(options.batchId), filename = text(options.filename);
     if (batchId.length > 100 || filename.length > 180 || /[\u0000-\u001f\u007f]/.test(batchId + filename)) { result.errors.push({ index: -1, message: 'Importens namn eller identifierare är för långt eller ogiltigt.' }); return result; }
@@ -114,6 +114,7 @@
   function findVisible(id) { return rows().find(row => row.id === id); }
   function forward(id, options = {}) {
     const row = findVisible(id);
+    if(P.testServices && !P.demoMode && !P.testServices.right('move'))return false;
     if (P.role === 'internal') { P.toast('Fastighetsbolaget förmedlar sitt underlag från partnerns arbetsyta.'); return false; }
     const changes = row?.handoverStatus === 'needs_info' && options.changes ? Object.fromEntries(['address', 'apartment', 'moveDate', 'postcode', 'city'].map(field => [field, text(options.changes[field])])) : {};
     const reply = text(options.reply);

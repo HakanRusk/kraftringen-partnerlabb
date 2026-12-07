@@ -1,3 +1,15 @@
+# Samlad tjänsteportal och inflyttningsavtal · 7 december 2026
+
+Utgångspunkt GitHub-main och Sites v46, b7f8032. Funktionerna från den parallella
+testsajten (02b4f80), tjänsteprototypen och inflyttningsprototypen har fogats in i
+ordinarie portal. Senare individuella rättigheter styr arbetsytorna. Fördjupat
+inflyttningsflöde bevarar fullmaktskontroller, nätberoenden, dokument och egna
+statussteg. Försäljningsanalysen skiljer inkomna order från periodens bindande avtal.
+Portalens befintliga testmejlsfunktion och hostingidentitet bevaras. Förberedande
+verifiering omfattar produktionsbygge, lokala Node/DOM-sviter och separat test av
+inflyttning mot portalens gemensamma data, sparfel och omladdning. Publiceringskvittens
+redovisas efter avslutad CI och deployment.
+
 # Elnätsägare, avtalsparter och äldre testdata · 2 december 2026
 
 Fortsättning i PR #134 efter Håkans beställning. Bas `e3528b1`: GitHub CI

@@ -14,14 +14,13 @@ for(const script of d.querySelectorAll('script[src]')) {
 }
 d.dispatchEvent(new w.Event('DOMContentLoaded'));
 const P=w.Portal, click=selector=>{const button=d.querySelector(selector);assert.ok(button,selector);button.click()};
-const expected=['Översikt','Tjänster','Resultat & ersättning','Kunskap & support','Vårt samarbete'];
-for(const [user,service] of [['demo-vast-seller-1','order-list'],['demo-syd-manager','order-list'],['demo-estate-manager','estate-home']]){
-  assert.ok(P.prototypeUsers.signIn(user).ok);
-  assert.deepEqual(Array.from(d.querySelectorAll('#nav button'),b=>b.textContent.trim()),expected);
-  click('#nav [data-go="partner-hub-services"]');
-  assert.equal(P.page,service);
-}
-P.prototypeUsers.signIn('demo-vast-manager');click('#nav [data-go="partner-hub-results"]');assert.equal(P.page,'order-commission');assert.ok(d.querySelector('.oc-monthly-table'));click('#nav [data-go="partner-hub-learning"]');assert.equal(P.page,'academy');assert.ok(d.querySelector('#view [data-go="academy-library"]'));P.prototypeUsers.signIn('demo-estate-manager');click('#nav [data-go="partner-hub-results"]');assert.equal(P.page,'property-results');
+function menu(){return Array.from(d.querySelectorAll('#nav button'),b=>b.textContent.trim())}
+P.prototypeUsers.signIn('demo-vast-seller-1');assert.ok(menu().includes('Säljyta'));assert.ok(!menu().includes('Fastighetsbestånd')); click('#nav [data-go="test-sales"]');assert.equal(P.page,'test-sales');
+P.prototypeUsers.signIn('demo-syd-manager');assert.ok(menu().includes('Säljyta'));assert.ok(menu().includes('Fastighetsbestånd'));
+click('#nav [data-go="estate-home"]');assert.equal(P.page,'estate-home');assert.equal(P.prototypeUsers.current().id,'demo-syd-manager');
+click('#nav [data-go="test-sales"]');assert.equal(P.page,'test-sales');assert.equal(P.prototypeUsers.current().id,'demo-syd-manager');
+P.prototypeUsers.signIn('demo-vast-manager');click('#nav [data-go="partner-hub-results"]');assert.equal(P.page,'order-commission');assert.ok(d.querySelector('.oc-monthly-table'));click('#nav [data-go="academy"]');assert.equal(P.page,'academy');assert.ok(d.querySelector('#view [data-go="academy-library"]'));
+P.prototypeUsers.signIn('demo-estate-manager');assert.ok(menu().includes('Fastighetsbestånd'));assert.ok(!menu().includes('Säljyta'));click('#nav [data-go="partner-hub-results"]');assert.equal(P.page,'property-results');
 P.go('overview');assert.ok(d.querySelector('[data-unit-search]'));click('[data-estate-unit="a1"]');
 assert.equal(P.page,'estate-portfolio');
 const form=d.querySelector('#estate-change');
@@ -49,8 +48,7 @@ P.prototypeUsers.signIn('demo-vast-manager');P.go('partner-hub-services');
 assert.ok(d.querySelector('#view [data-go="commerce-links"]'));
 assert.doesNotMatch(d.querySelector('#view').textContent,/commerce-links,Kunder/);
 P.prototypeUsers.signIn('demo-estate-manager');P.go('partner-hub-results');
-assert.ok(d.querySelector('[data-go="shared-commission"]'));
-click('[data-go="shared-commission"]');
+assert.equal(P.page,'shared-commission');
 assert.match(d.querySelector('#view').textContent,/1\s?500 kr/);
 dom.window.close();
-console.log('PASS gemensam meny, tre tjänster, samma inflyttning och ärende, beståndssökning och intern förhandsvisning');
+console.log('PASS anpassad meny, samlade tjänster, samma inflyttning och ärende, beståndssökning och intern förhandsvisning');

@@ -11,9 +11,13 @@
   const buildingKey = row => JSON.stringify([norm(row.address),norm(row.city),String(row.postcode||'').replace(/\s/g,'')]);
   const unitKey = row => JSON.stringify([buildingKey(row),norm(row.apartment)]);
   function registry() {
-    const raw = P.state.estateRegistry?.[P.partner] || {
-      buildings: seedBuildings.map((address,i)=>({id:'building-'+i,address,city:'Lund',postcode:'222 22'})),
-      units: seedUnits.map(u=>({...u,building:'building-'+u.building}))
+    const mixed=P.partner==='syd';
+    const hasLegacy=Object.keys(P.state.estateEvents?.[P.partner]||{}).length || Object.keys(P.state.estateContractFacts?.[P.partner]||{}).length;
+    const addresses=['estate1','estate2'].includes(P.partner)||hasLegacy?seedBuildings:mixed?['Testgränd 6']:[];
+    const raw=P.state.estateRegistry?.[P.partner] || {
+      buildings:addresses.map((address,i)=>({id:'building-'+i,address,city:'Lund',postcode:'222 22',
+        ...(mixed?{networkOwner:{name:'Testgrändens Exempelnät AB',source:'fictional',updatedAt:'2026-12-07T09:00:00Z'}}:{})})),
+      units:seedUnits.filter(u=>u.building<addresses.length).map(u=>({...u,building:'building-'+u.building}))
     };
     const protectedUnits=[...new Set([...Object.keys(P.state.estateContractFacts?.[P.partner]||{}),...Object.keys(P.state.estateContractMeta?.[P.partner]||{}),...Object.keys(P.state.estateEvents?.[P.partner]||{}),...(P.state.moveins||[]).filter(r=>r.partner===P.partner).map(r=>r.estateUnitId)])];
     return window.EstateContracts.normalizeRegistry(raw,{partner:P.partner,ownerName:P.getPartner(P.partner)?.name||'Exempelfastigheter AB',protectedUnits});
@@ -47,7 +51,7 @@
   const networkOwner = u => buildings().find(b=>b.id===u.building)?.networkOwner;
   const grid = u => networkOwner(u)?.name || 'Nätägare okänd – behöver kompletteras';
   const address = u => buildings().find(b=>b.id===u.building)?.address + ', lgh ' + u.number;
-  const enabled = id => P.state.estateFeatures?.[id] ?? (id === 'estate1');
+  const enabled = id => (P.testServices?.has(id,'property') ?? true) && (P.state.estateFeatures?.[id] ?? (id === 'estate1' || id === 'syd' || P.state.previewServices?.[id]?.includes('property') || !!P.state.estateRegistry?.[id]));
   const canUse = () => P.prototypeUsers?.allowed('estate-portfolio') && P.role === 'partner';
   const today = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const events = u => P.state.estateEvents?.[P.partner]?.[u.id] || [];
@@ -96,9 +100,13 @@
     return C.describe(fact,{at,meta,legacy:!meta});
   }
   function factLine(unit,kind) {
-    const {fact,meta}=contractEvidence(unit,kind),value=contractStatus(unit,kind),party=C.holder(fact,meta,today());
+    const at=P.commerce?.date()||today();
+    const {fact,meta}=contractEvidence(unit,kind),value=contractStatus(unit,kind,at),party=C.holder(fact,meta,at);
+    const cases=P.state.moveinContracts?.partners?.[P.partner]?.cases||[];
+    const ids=new Set(cases.filter(c=>c.unit===unit.id).map(c=>c.orderIds?.[kind]).filter(Boolean));
+    const upcoming=ids.size?(P.state.orderWorkspace?.orders||[]).filter(o=>o.partner===P.partner&&ids.has(o.id)&&['confirmation_sent','confirmed'].includes(o.status)).map(o=>'<br><small>Planerad avtalspart: '+e(o.customerSnapshot?.name)+' · start '+e(o.startDate)+'</small>').join(''):'';
     const stale=value.stale || (meta?.lastSuccessfulSyncAt && Date.now()-Date.parse(meta.lastSuccessfulSyncAt)>15*60*1000);
-    return e(value.label)+'<br>'+e(party.label)+(party.responsibility?'<br>'+e(party.responsibility):'')+
+    return e(value.label)+'<br>'+e(party.label)+upcoming+(party.responsibility?'<br>'+e(party.responsibility):'')+
       (meta?.source==='fictional'?' · fiktivt testunderlag':value.source==='legacy'?' · äldre testunderlag, ej verifierat':'')+
       (value.updatedAt?'<br><small>Uppdaterat '+e(new Intl.DateTimeFormat('sv-SE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Stockholm'}).format(new Date(value.updatedAt)))+(stale?' · Uppdateringen är fördröjd':'')+'</small>':'');
   }
@@ -152,7 +160,7 @@
     });
   }
   function register(u, type, form) {
-    if (!canUse() || !Object.hasOwn(labels,type)) return;
+    if (!canUse() || P.testServices && !P.testServices.right('move') || !Object.hasOwn(labels,type)) return 'Behörighet för inflyttningsservice saknas.';
     const data = new FormData(form), date = data.get('date'), history = events(u), last = history.at(-1);
     if (!C.date(date) || date < today() || (last && date < last.date)) return 'Välj dagens datum eller senare, tidigast datumet för den senaste planerade ändringen.';
     if (history.some(r=>r.type===type && r.date===date)) return 'En beställning av samma typ och datum finns redan. Öppna ärendet i historiken.';
@@ -179,6 +187,11 @@
     const history = () => P.state.estateEvents?.[partner]?.[unit] || [];
     const row = history().find(entry => entry.id === id);
     if (!canUse() || P.partner !== partner || !row?.confirmation || row.confirmation.delivery === 'accepted' || sending.has(id)) return;
+    if(P.userTest){
+      const all=P.state.estateEvents,updated=history().map(entry=>entry.id!==id?entry:{...entry,confirmation:{...entry.confirmation,delivery:'accepted',recipient:'test@demo.example',simulated:true}});
+      persist('estateEvents',{...all,[partner]:{...all[partner],[unit]:updated}});
+      return;
+    }
     sending.add(id);
     try {
       const response = await fetch('/api/order-mail',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -197,6 +210,7 @@
     }
   }
   function delivery(row) {
+    if(row.confirmation.simulated)return '<p>Bekräftelse simulerad. Inget mejl skickades.</p>';
     if (row.confirmation.delivery === 'accepted') return '<p>Testmejl accepterat av mejltjänsten för '+e(row.confirmation.recipient)+'.</p>';
     if (sending.has(row.id)) return '<p role="status">Skickar bekräftelsen till labbets testmottagare…</p>';
     if (Date.now()-Date.parse(row.created)>22*3600000) return '<p>Utskicket saknar kvittens. Kontrollera utskicksloggen.</p>';
@@ -204,12 +218,12 @@
   }
   let selection = null;
   const pending = () => units().flatMap(unit => events(unit).map(row => ({unit,row})));
-  const rentalCases = () => P.getPartner()?.type==='property' ? P.moveinService?.rows(P.partner) || [] : [];
+  const rentalCases = () => (P.testServices?.has(P.partner,'property')??P.getPartner()?.type==='property') ? P.moveinService?.rows(P.partner) || [] : [];
   const sectionTabs = () => '<nav class="hub-tabs" aria-label="Fastighetstjänsten">'+[['estate-home','Översikt'],['estate-portfolio','Fastighetsbestånd'],['estate-cases','Ärenden']].map(([id,label]) =>
     '<button type="button" data-go="'+id+'" aria-current="'+(P.page===id?'page':'false')+'">'+label+'</button>').join('')+'</nav>';
   function shortcuts() {
     return '<div class="hub-actions"><button class="btn btn-primary" data-go="estate-register">Registrera inflyttning</button>'+
-      (P.getPartner()?.type==='property'?'<button class="btn btn-secondary" data-go="property-import">Importera inflyttningar</button>':'')+'</div>';
+      ((P.testServices?.has(P.partner,'property')??P.getPartner()?.type==='property')?'<button class="btn btn-secondary" data-go="property-import">Importera inflyttningar</button>':'')+'</div>';
   }
   function estateHome() {
     return overview();
@@ -266,6 +280,16 @@
     bind:bindPortfolio
   });
   function bindPortfolio(){
+    if(P.moveinContracts && P.prototypeUsers.allowed('movein-contracts')){
+      document.querySelectorAll('[data-estate-movein]').forEach(legacy=>{
+        const button=document.createElement('button');
+        button.type='button';button.className='btn btn-primary';button.textContent='Beställ inflyttningsavtal';
+        button.onclick=()=>P.moveinContracts.openUnit(legacy.dataset.estateMovein);
+        legacy.className='btn btn-secondary';legacy.textContent='Anmäl serviceärende';
+        legacy.before(button);
+      });
+    }
+    if(P.testServices && !P.testServices.right('move'))document.querySelectorAll('#estate-change,[data-estate-movein],[data-estate-viewing]').forEach(n=>n.hidden=true);
       bindLinks();
       document.querySelector('[data-contract-example]')?.addEventListener('click',showScenario);
       document.querySelectorAll('[data-estate-movein]').forEach(b=>b.onclick=()=>{const u=units().find(u=>u.id===b.dataset.estateMovein),property=buildings().find(b=>b.id===u.building);P.propertyIntake.openForUnit({...property,apartment:u.number});});

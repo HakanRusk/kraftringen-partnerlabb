@@ -42,6 +42,30 @@ P.go('overview');d.querySelector('[data-period-single="internal"]').click();chan
 assert.deepEqual(Array.from(I.filters.selectedMonths),['2027-09']);assert.equal(I.cohort().length,0);
 d.querySelector('[data-period-mode="internal"][data-mode="year"]').click();d.querySelector('[data-period-cancel="internal"]').click();assert.equal(d.querySelector('[data-period-cell="internal"][data-value="2027-09"]').getAttribute('aria-pressed'),'true');
 assert.equal(JSON.stringify(P.state.orderWorkspace),stateBefore);
+// Independently verify the order-entry cohort and the first binding event.
+const sample=[
+ {id:'period-cross',partner:'vast',category:'consumer',channel:'Periodtest',createdAt:'2026-12-31',registeredAt:'2026-12-31',status:'confirmed',confirmedAt:'2027-01-02'},
+ {id:'period-same',partner:'vast',category:'consumer',channel:'Periodtest',createdAt:'2027-01-04',registeredAt:'2027-01-04',status:'active',confirmedAt:'2027-01-05',startDate:'2027-01-06'},
+ {id:'period-next',partner:'vast',category:'consumer',channel:'Periodtest',createdAt:'2027-01-30',registeredAt:'2027-01-30',status:'confirmed',confirmedAt:'2027-02-01'},
+ {id:'period-loss',partner:'vast',category:'consumer',channel:'Periodtest',createdAt:'2027-01-25',registeredAt:'2027-01-25',status:'rejected'},
+ {id:'period-other-partner',partner:'syd',category:'business',channel:'Periodtest',createdAt:'2026-12-31',registeredAt:'2026-12-31',status:'confirmed',confirmedAt:'2027-01-02'},
+ {id:'period-draft',partner:'vast',category:'consumer',channel:'Periodtest',createdAt:'2027-01-15',status:'draft'}
+];
+assert.ok(O.mutate(data=>{data.orders.push(...sample);return {ok:true};}).ok);
+I.filters.partner='vast';I.filters.channel='Periodtest';I.filters.category='all';I.filters.mode='month';
+function verifyPeriod(month,count,bound,started,lost,total,group,other){
+ I.filters.value=month;I.filters.selectedMonths=[month];P.go('partner-results');
+ const row=d.querySelector('.is-cohort-table tfoot tr');
+ assert.deepEqual([...row.cells].slice(0,5).map(c=>c.textContent),['Totalt',count,bound,started,lost].map(String));
+ assert.equal(d.querySelector('[data-is-binding-total]').textContent,String(total));
+ assert.equal(d.querySelector('[data-is-binding-from-group]').textContent,String(group));
+ assert.equal(d.querySelector('[data-is-binding-other]').textContent,String(other));
+}
+verifyPeriod('2026-12',1,1,0,0,0,0,0);
+verifyPeriod('2027-01',3,2,1,1,2,1,1);
+verifyPeriod('2027-02',0,0,0,0,1,0,1);
+I.filters.channel='all';I.filters.partner='all';
+
 A.signIn('demo-vast-seller-1');assert.equal(I.all().length,0);P.go('internal-orders');assert.equal(P.page,'overview');assert.equal(d.querySelectorAll('[data-is-stage]').length,0);assert.equal(I.commit(()=>{}),false);
 A.signIn('demo-customer');assert.equal(P.page,'customer-home');assert.equal(I.all().length,0);
 console.log('PASS internal navigation, cohort drilldown, missing dates/costs, channel scope, partner users, model save rollback, and untouched partner/customer views');

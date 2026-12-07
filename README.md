@@ -473,3 +473,24 @@ Fortsatt lokal demo, inte ekonomisystem eller gemensam beräkningsmotor för por
 årsskifte, gränsdatum, skottår, gamla låsningar, förskottsavräkning, omladdning,
 sparfel/flikkonflikt och faktisk XLSX-serialisering/återläsning. Chromiumtestet
 provar dessutom modellfortsättning och faktisk Excel-nedladdning för tre typer.
+
+## Tjänster, användare och inflyttningsavtal · december 2026
+
+Öppna Testanvändare och välj Saveras säljledare för att prova försäljning, kundrum,
+inflyttningsservice, bestånd, resultat och utbildning i ett partnerrum.
+Face2face visar försäljning och Exempelfastigheter visar fastighetstjänster.
+Kraftringens administratör väljer organisationens tjänster under Partners → Tjänster
+och användarens rättigheter under Administration → Användare → Tjänster.
+En ny användare får sina arbetsytor efter uttrycklig tilldelning.
+
+Inflyttningsservice skapar ett mottagningskvitto och en order per vald avtalsdel.
+Kraftringen handlägger beställningarna under Inflyttningsavtal. En simulerad
+bekräftelse skapar en kundhandling med fullmakt, startdatum och ångerinformation.
+Avtalsfakta uppdateras vid ett uttryckligt startbesked. Elhandel följer partnerns
+fastställda provisionsmodell. Den separata tjänsten för äldre serviceärenden,
+utkast och bilagor är fortfarande tillgänglig. Alla nya handlingar är lokala demohandlingar.
+
+Vid demoinloggningen finns också en fristående övningsportal. Dess funktionskarta
+och tolv kontroller nås via Kim Admin. Övningen återställs vid omladdning.
+Ordinarie partnerrum använder den befintliga lokala sparningen. Individuella
+rättigheter är demobehörigheter i webbläsaren.

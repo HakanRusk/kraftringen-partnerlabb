@@ -11,16 +11,16 @@
     ['partner-hub-learning','Kunskap & support','book'],
     ['partner-hub-agreement','Vårt samarbete','briefcase']
   ];
-  const sales = () => P.productCatalog.allowedCategories(P.partner);
+  const sales = () => !P.testServices||P.testServices.granted('sales')?P.productCatalog.allowedCategories(P.partner):[];
   const estate = () => A.allowed('estate-home');
-  const property = () => P.getPartner().type === 'property';
+  const property = () => P.testServices?.granted('property')??P.getPartner().type === 'property';
   const label = {consumer:'Privatkundsförsäljning',business:'Företagsförsäljning'};
   const jump = (id,title,description='') => '<button class="hub-link" data-go="'+id+'"><strong>'+P.e(title)+'</strong>'+(description?'<small>'+P.e(description)+'</small>':'')+'<span aria-hidden="true">→</span></button>';
   const panel = (title,content) => '<section class="card hub-panel"><h2>'+P.e(title)+'</h2>'+content+'</section>';
   const page = (title,content) => '<div class="commercial-page hub-page"><header><span class="eyebrow">'+P.e(P.getPartner().name)+'</span><h1>'+P.e(title)+'</h1></header>'+content+'</div>';
   function services() {
-    const links = sales().map(cat=>jump('partner-hub-'+cat,label[cat],cat==='consumer'?'Kunder, produkter och ordrar':'Kunder, portföljprodukter och offerter'));
-    if (estate()) links.push(jump('estate-home','Fastigheter','Bestånd, inflyttningar och ärenden'));
+    const links = P.userTest&&sales().length?[jump('test-sales','Säljyta')]:sales().map(cat=>jump('partner-hub-'+cat,label[cat],cat==='consumer'?'Kunder, produkter och ordrar':'Kunder, portföljprodukter och offerter'));
+    if (estate()) links.push(jump('estate-home',P.userTest?'Fastigheter & inflyttning':'Fastigheter',P.userTest?'':'Bestånd, inflyttningar och ärenden'));
     else if(property()) links.push(jump('property-intake','Inflyttningsservice'),jump('property-registrations','Serviceärenden'));
     if(P.commerce?.enabled()&&A.allowed('commerce-links'))links.push(jump('commerce-links','Kunder & orderkoppling'));
       if(P.getPartner().type==='employee')links.push(jump('employee-overview','Personalerbjudanden'));
@@ -34,13 +34,13 @@
     return page(label[category],'<button class="btn btn-primary" data-hub-order="'+category+'">'+(category==='consumer'?'Skapa order':'Skapa offert')+'</button>'+panel('Kundarbete',links+crm)+panel('Tilldelade produkter','<ul>'+products.map(v=>'<li>'+P.e(v)+'</li>').join('')+'</ul>'));
   }
   function home() {
-    if(property() && estate())return P.estatePortfolio.overview();
-    const actions=sales().map(cat=>'<button class="btn btn-primary" data-hub-order="'+cat+'">'+(cat==='consumer'?'＋ Ny order':'Skapa offert')+'</button>').join('');
+    if(property() && estate() && !sales().length)return P.estatePortfolio.overview();
+    const actions=sales().map(cat=>'<button class="btn btn-primary" data-hub-order="'+cat+'">'+(cat==='consumer'?'Ny order · privat':'Ny order · företag')+'</button>').join('');
     const orders=sales().length?P.orderWorkspace.orders():[];
     let attention='';
-    if(sales().length)attention+=jump('order-list','Ordrar & resultat',orders.filter(o=>['sent','needs_completion'].includes(o.status)).length+' ordrar väntar på svar eller komplettering');
+    if(sales().length)attention+=jump('order-list',P.userTest?'Ordrar':'Ordrar & resultat',orders.filter(o=>['sent','needs_completion'].includes(o.status)).length+' att följa upp');
     if(estate())attention+=jump('estate-cases','Fastighetsärenden',P.estatePortfolio.attention()+' ärenden att följa upp');
-    return page('Översikt','<div class="hub-actions">'+actions+(estate()?P.estatePortfolio.shortcuts():'')+'</div>'+(attention?panel('Att följa upp',attention):'')+panel('Mina tjänster',services()));
+    return page(P.userTest?'Start':'Översikt','<div class="hub-actions">'+actions+(estate()?P.estatePortfolio.shortcuts():'')+'</div>'+(attention?panel('Att följa upp',attention):'')+panel('Mina tjänster',services()));
   }
   function agreement() {
     const m=P.state.internalSales?.partners?.[P.partner] || {};
@@ -54,7 +54,7 @@
     agreement
   };
   for(const [key,render] of Object.entries(routes))P.register('partner-hub-'+key,{render:()=>active()?render():'',bind:()=>{
-    if(key==='home' && property() && estate())P.estatePortfolio.bind();
+    if(key==='home' && property() && estate() && !sales().length)P.estatePortfolio.bind();
     document.querySelectorAll('[data-hub-order]').forEach(b=>b.onclick=()=>{
       const category=b.dataset.hubOrder,product=P.productCatalog.availableProducts(category,P.partner)[0];
       if(!product)return P.toast('Inga produkter är tilldelade.');
@@ -77,7 +77,9 @@
       return property()?(estate()?'estate-home':'property-intake'):sales().length?'order-list':P.getPartner().type==='employee'?'employee-overview':'support';
     }
     if(id==='partner-hub-results'){
-      section=id;return property()?'property-results':sales().length?(A.allowed('order-commission')?'order-commission':'order-list'):'employee-overview';
+      section=id;if(!A.allowed('partner-hub-results'))return 'overview';
+      if(P.commerce?.data().models[P.partner] || (!sales().length && !property()) || A.current()?.role==='seller')return 'shared-commission';
+      return property()?'property-results':sales().length?(A.allowed('order-commission')?'order-commission':'order-list'):'employee-overview';
     }
     if(id==='partner-hub-learning'){section=id;return sales().length?'academy':'product-facts';}
     if(['order-customers','products','crm','estate-home','estate-cases','property-intake','property-registrations'].includes(id))section='partner-hub-services';
@@ -115,5 +117,5 @@
     const sectionTitle=main.find(([id])=>id===current)[1], heading=document.querySelector('#view h1')?.textContent || sectionTitle;
     document.querySelector('#current-page').textContent=heading===sectionTitle?sectionTitle:sectionTitle+' / '+heading;
   };
-  P.partnerHub={active,openPreview(id){previewPartner=id;P.previewPartner(id);P.go('partner-hub-services');}};
+  P.partnerHub={active,openPreview(id){previewPartner=id;P.previewPartner(id);P.go(P.userTest&&sales().length&&property()?'overview':'partner-hub-services');}};
 })();
