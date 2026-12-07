@@ -1,3 +1,10 @@
+## Publiceringskvittens för version 47
+
+Den samlade tjänsteportalen publicerades 2026-12-07T22:51:05.191421+00:00 på https://kraftringen-partnerlabb-hakan.hakan-rusk.chatgpt.site med befintlig publik. GitHub [PR #135](https://github.com/HakanRusk/kraftringen-partnerlabb/pull/135) integrerades i main som `779919e436abdcf3d11d1db78b53285fd57da0f2`. Sites-versionen bygger på samma revision. [PR-kontroll](https://github.com/HakanRusk/kraftringen-partnerlabb/actions/runs/47935207369) och [kontroll på main](https://github.com/HakanRusk/kraftringen-partnerlabb/actions/runs/47936061000) passerade Node/DOM, Chromium och QA gate. Det lokala produktionsbygget och 36 lokala Node/DOM-sviter passerade. I Chromium kunde kombinationspartnerns användare nå fem arbetsytor på både mobil och dator i samma session.
+
+- Version 47, ID `appgprj_6adb2c876a0c8191b1fa3c755a73f61a~appgver_9389f04fedb08191bc884d74fcde40dc`
+- Publicering `appgdep_6b1738427b2c8191aa6682175bceb424`, status `succeeded`
+
 # Samlad tjänsteportal och inflyttningsavtal · 7 december 2026
 
 Utgångspunkt GitHub-main och Sites v46, b7f8032. Funktionerna från den parallella
