@@ -21,7 +21,7 @@
   const note = text => `<p class="property-note">${icon('shield')}<span>${e(text)}</span></p>`;
   function init() {
     if (!P.state.propertySettings || typeof P.state.propertySettings !== 'object') P.state.propertySettings = {};
-    for (const item of P.partnerRegistry.filter(item => item.type === 'property')) {
+    for (const item of P.partnerRegistry.filter(item => (P.testServices?.has(item.id,'property')??item.type === 'property'))) {
       if (P.state.propertySettings[item.id]) continue;
       const data = demos[item.id];
       P.state.propertySettings[item.id] = data ? { ...data, properties: [...data.properties] } : {

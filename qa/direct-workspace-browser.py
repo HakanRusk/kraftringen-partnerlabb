@@ -19,7 +19,7 @@ async def main():
             async def nav(key):
                 if width<1000: await page.locator('#menu-toggle').click()
                 await page.locator(f'#nav [data-go="{key}"]').click()
-            await nav('partner-hub-services')
+            await nav('order-list')
             await expect(page.locator('#view h1')).to_have_text('Ordrar & resultat')
             await expect(page.locator('.hub-tabs [data-go="order-customers"]')).to_be_visible()
             await expect(page.locator('.hub-tabs [data-go="products"]')).to_be_visible()

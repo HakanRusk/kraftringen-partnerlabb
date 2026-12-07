@@ -2,7 +2,7 @@
   'use strict';
   const P=window.Portal;if(!P)return;
   const e=P.e, rates=new Map(), prefix=P.demoMode?'partnerlabb.demo.propertyRate.v1.':'partnerlabb.propertyRate.v1.';
-  const allowed=id=>P.getPartner(id)?.type==='property'&&(P.role==='internal'||P.role==='partner'&&P.partner===id);
+  const allowed=id=>(P.testServices?.has(id,'property')??P.getPartner(id)?.type==='property')&&(P.role==='internal'||P.role==='partner'&&P.partner===id);
   const money=n=>n==null?'—':new Intl.NumberFormat('sv-SE',{maximumFractionDigits:2}).format(n)+' kr';
   function rate(id){if(!rates.has(id)){let v=null;try{const raw=sessionStorage.getItem(prefix+id);if(raw!==null&&raw.trim()!==''&&Number.isFinite(+raw)&&+raw>=0)v=+raw;}catch{}rates.set(id,v);}return rates.get(id);}
   function calculate(id,month,value=rate(id)){

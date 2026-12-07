@@ -54,6 +54,6 @@
     const dataset=document.querySelector('#oc-dataset');if(dataset)dataset.onchange=()=>{onlyNewExamples=dataset.value==='new';showExample=false;P.render();};
     const button=document.querySelector('#oc-example');if(button)button.onclick=()=>{showExample=!showExample;reportMonths=[];reportMode='month';selectedMonth=showExample?'2026-04':'';P.render();};
   }
-  const selection=()=>({month:selectedMonth,example:showExample,subset:onlyNewExamples,rows:(P.orderWorkspace?.orders()||[]).filter(r=>r.partner===P.partner&&(!onlyNewExamples||r.examplePack==='flow2026'))});
+  const selection=()=>({month:selectedMonth,example:showExample,subset:onlyNewExamples,rows:(P.orderWorkspace?.orders()||[]).filter(r=>r.partner===P.partner&&!r.sourceMoveinId&&(!onlyNewExamples||r.examplePack==='flow2026'))});
   P.face2faceCommission={calculate,example,render,bind,selectMonth:month=>{if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw new Error('Ogiltig månad');selectedMonth=month;},selection,rate,advanceRate,validDate,endOfMonth,monthLabel,money};
 })();

@@ -12,8 +12,8 @@
   const money = value => `${count(value)} kr`;
   const months = () => P.partnerResultsData?.months || [];
   const partnerName = id => P.getPartner?.(id)?.name || 'Fastighetspartner';
-  const allowed = id => P.getPartner?.(id)?.type === 'property' && (P.role === 'internal' || P.role === 'partner' && id === P.partner);
-  const hasBasis = id => P.getPartner?.(id)?.type === 'property' && fixturePropertyIds.has(id) && !!P.partnerResultsData && !!P.partnerKickback;
+  const allowed = id => (P.testServices?.has(id,'property')??P.getPartner?.(id)?.type === 'property') && (P.role === 'internal' || P.role === 'partner' && id === P.partner);
+  const hasBasis = id => (P.testServices?.has(id,'property')??P.getPartner?.(id)?.type === 'property') && fixturePropertyIds.has(id) && !!P.partnerResultsData && !!P.partnerKickback;
   function selectedPartner() {
     if (P.role === 'internal' && allowed(P.selectedPartnerId)) return P.selectedPartnerId;
     return allowed(P.partner) ? P.partner : null;

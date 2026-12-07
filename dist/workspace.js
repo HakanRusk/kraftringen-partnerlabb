@@ -29,7 +29,7 @@
       output.push({ ...task, date, dateState: !date ? 'none' : date < today ? 'passed' : date === today ? 'today' : 'planned', ours: task.side === (internal ? 'internal' : 'partner') });
     }
     if (includes(options, 'movein')) for (const row of Array.isArray(P.state.moveins) ? P.state.moveins : []) {
-      if (!row || !inScope(row.partner, options) || P.getPartner?.(row.partner)?.type !== 'property') continue;
+      if (!row || !inScope(row.partner, options) || !(P.testServices?.has(row.partner,'property')??P.getPartner?.(row.partner)?.type === 'property')) continue;
       const status = row.handoverStatus || 'draft';
       if (!['draft', 'needs_info', 'submitted', 'handling'].includes(status)) continue;
       const partnerAction = ['draft', 'needs_info'].includes(status);
@@ -39,7 +39,7 @@
       add({ id: `movein:${row.id}`, recordId: row.id, channel: 'movein', channelLabel: 'Inflyttningsärende', partner: row.partner, title: text(row.name) || 'Inflyttare · exempel', action: 'movein', side: partnerAction ? 'partner' : 'internal', owner: partnerAction ? partnerName(row.partner) : 'Kraftringen', next: missing ? 'Granska underlaget som saknas' : text(row.next) || (status === 'draft' ? 'Förmedla serviceunderlaget i test' : status === 'needs_info' ? 'Komplettera och förmedla underlaget på nytt' : receivedSupplement ? 'Ta emot kompletterat underlag och fortsätt handläggningen' : 'Handlägg serviceärendet och återkoppla'), detail: missing ? 'Underlag eller fullmakt saknas för förmedling. Fastighetsbolaget kompletterar ärendet. En bifogad fil innebär ingen automatisk godkänd fullmakt.' : status === 'needs_info' ? sharedFeedback(row) || 'Partnern behöver förmedla en komplettering.' : receivedSupplement ? 'Partnern har förmedlat kompletteringen på nytt. Tidigare kompletteringsplan finns kvar i aktivitetshistoriken.' : partnerAction ? 'Serviceunderlag hos partnern.' : 'Elhandel, elnät och erbjudandeval följs separat.', date: row.nextDate, button: missing ? 'Se saknat underlag' : partnerAction ? 'Öppna ärende' : internal ? 'Handlägg ärende' : 'Följ handläggning' });
     }
     if (internal && options.includeManagement !== false && includes(options, 'management')) for (const [partner, row] of Object.entries(P.state.commercial?.management || {})) {
-      if (!row || P.getPartner?.(partner)?.type !== 'property' || !inScope(partner, options) || (!text(row.next) && text(row.owner) && row.owner !== 'Ej tilldelad')) continue;
+      if (!row || !(P.testServices?.has(partner,'property')??P.getPartner?.(partner)?.type === 'property') || !inScope(partner, options) || (!text(row.next) && text(row.owner) && row.owner !== 'Ej tilldelad')) continue;
       const unassigned = !text(row.owner) || row.owner === 'Ej tilldelad';
       add({ id: `management:${partner}`, recordId: partner, channel: 'management', channelLabel: 'Intern partneruppföljning', partner, title: partnerName(partner), action: 'management', side: 'internal', owner: unassigned ? 'Kraftringen · behöver fördelas' : text(row.owner), next: text(row.next) || 'Utse ansvarig för partneruppföljningen', detail: 'Kraftringens uppföljning av samarbetet, separat från kundärenden.', date: row.date, button: 'Öppna partnerprofil' });
     }
@@ -49,7 +49,7 @@
     return `${P.role}|${P.role === 'internal' ? '' : P.partner}|${options.key || ''}|${(options.partnerIds || []).join(',')}|${(options.channels || []).join(',')}|${options.includeManagement !== false}`;
   }
   function render(options = {}) {
-    if (!P.partnerRegistry?.some(partner => partner.type === 'property' && inScope(partner.id, options))) return '';
+    if (!P.partnerRegistry?.some(partner => (P.testServices?.has(partner.id,'property')??partner.type === 'property') && inScope(partner.id, options))) return '';
     const key = panelKey(options);
     if (!panels.has(key)) panels.set(key, { token: 'wb-' + ++sequence, options: { ...options } });
     const panel = panels.get(key); panel.options = { ...options };
