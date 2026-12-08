@@ -6,6 +6,7 @@ stay separate from local service records; no rates or employee enrollment are
 assumed. Runs against the coordinator's existing Chromium preview.
 """
 import argparse
+import re
 import asyncio
 import importlib.util
 import json
@@ -157,7 +158,7 @@ async def property_checks(test):
     settings = await page.evaluate('(id)=>Portal.state.propertySettings[id]', partner)
     test.good('ny fastighetspartner får inga påhittade adresser eller fastigheter', settings['address'] == '' and settings['postcode'] == '' and settings['city'] == '' and settings['properties'] == [])
     await route(test, 'property-results')
-    test.good('ny fastighetspartner visar saknat resultatunderlag och inga lånade exempel', await page.locator('[data-property-results-availability="missing"]').count() > 0 and await page.locator('[data-property-result="customers"]').inner_text() == '—' and await page.locator('[data-property-result="settled"]').inner_text() == '—' and await page.locator('[data-property-result="helped"]').inner_text() == '—')
+    test.good('ny fastighetspartner visar neutralt resultat utan ekonomitabeller eller lånade exempel', await page.locator('#view h1').inner_text() == 'Resultat' and await page.locator('.hub-metrics div').filter(has_text='Registrerade serviceärenden').locator('dd').inner_text() == '0' and not await page.locator('#view').get_by_text(re.compile(r'provision|kickback|ersättning',re.I)).count())
     await page.evaluate('(id)=>Portal.propertyIntake.open("choice",id)', partner)
     test.good('ny fastighetspartner har Excel och manuell registrering utan hyresgäststeg', await page.locator('[data-pi-mode="import"]').count() == 1 and await page.locator('[data-pi-mode="manual"]').count() == 1 and 'Hyresgästen behöver inte använda portalen' in await page.locator('#view').inner_text())
     await page.locator('[data-pi-mode="manual"]').click()
@@ -204,11 +205,11 @@ async def property_checks(test):
     own = [row for row in (await test.state())['moveins'] if row['partner'] == partner]
     test.good('ny fastighetspartners Excel-väg sparar egen inflyttning med rätt fullmakt', len(own) == 2 and any(row['name'] == 'QA Excel inflyttare' and row['intakeSource'] == 'excel' and row['handoverStatus'] == 'draft' and row['authorityFiles'][0]['partner'] == partner for row in own))
     await route(test, 'property-results')
-    test.good('två lokala serviceunderlag blir varken två elhandelskunder eller kickback', await page.locator('[data-property-result="local-cases"]').inner_text() == '2' and await page.locator('[data-property-result="customers"]').inner_text() == '—' and await page.locator('[data-property-result="settled"]').inner_text() == '—' and await page.locator('[data-property-result="helped"]').inner_text() == '—')
+    test.good('två lokala serviceunderlag blir varken två elhandelskunder eller kickback', await page.locator('.hub-metrics div').filter(has_text='Registrerade serviceärenden').locator('dd').inner_text() == '2' and await page.locator('[data-property-result="customers"],[data-property-result="settled"]').count() == 0)
     after = await counts(page)
     test.good('manuell registrering, Excel och förmedling bevarar alla tidigare affärsresultat', all(after[key] == base[key] for key in ['records', 'offers', 'consumerSales', 'kickback', 'result']))
     await page.reload(wait_until='networkidle')
-    test.good('ny partners resultatvy förblir separat från lokala serviceärenden efter reload', await page.locator('[data-property-result="local-cases"]').inner_text() == '2' and await page.locator('[data-property-result="customers"]').inner_text() == '—')
+    test.good('ny partners resultatvy förblir separat från lokala serviceärenden efter reload', await page.locator('.hub-metrics div').filter(has_text='Registrerade serviceärenden').locator('dd').inner_text() == '2' and await page.locator('[data-property-result="customers"],[data-property-result="settled"]').count() == 0)
     return partner
 
 

@@ -1,3 +1,28 @@
+# Partnerstyrd ersättningssynlighet · 8 december 2026
+
+Bas: GitHub-main `2137a7c0817a466904939f50c47bb9956d3c9575` (publicerad v51).
+Håkan godkände förslaget och beställde uppdatering av appen. Resultat är neutral
+partneringång; ekonomiska vyer kräver tjänstens ersättningsrätt och användarens
+finansiella rättighet. Administratören kan ange ingen ersättning/provision/annan
+ersättning med modell och månadsperiod. Sparfel återställs. Äldre perioder och
+orderdata ändras inte vid framåtriktat avslut. Nya partners får ingen rätt.
+Export och detaljrapporter kontrollerar partner och period. Hjälptexter i
+operativa vyer är neutrala. Exakt partnerförhandsvisning återanvänder reglerna.
+Ny DOM-svit täcker inga rättigheter, perioder, historik, nollutfall, export,
+partnerisolering och sparfel. Ny Chromium-svit täcker 1440/390/320 px,
+administrationsformuläret, omladdning och identiska partnervyer.
+Manuell webbläsarkontroll: Kim sparade Ingen ersättning för Exempelfastigheter
+från januari 2026; Lo-förhandsvisningen visade neutral Översikt och Resultat
+utan ekonomiska tabeller eller länkar. Endast lokala fiktiva testdata ändrades.
+Lokalt npm test: 40 sviter utan fel. Runtime-bygget passerade.
+Första CI: Node/DOM grönt; 16 av 18 Chromium-sviter passerade. Testet för
+nya partners förväntade den avsiktligt borttagna kickbackrutan; ändrat till
+neutral vy med oförändrat antal serviceärenden. Det nya testets exakta etikettselektor matchade inte en select med inbäddade
+alternativ; den använder nu formulärets namngivna kontroll. Manuellt verifierat
+att Annan ersättning maj–september sparas, med Ingen ersättning före och efter.
+Kontobyte och arbetsytebyte är också separata, med synlig översikt emellan.
+Slutlig CI- och publiceringskvittens lämnas efter omkörningen.
+
 # Konsekvent portalnavigation och exakt partnerförhandsvisning · 8 december 2026
 
 Bas: GitHub-main `d1449bb91f4f265ac611a2c80245d1c83e591a61` (publicerad v50).

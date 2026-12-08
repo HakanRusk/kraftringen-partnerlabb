@@ -49,7 +49,7 @@ async def main():
             await page.locator('#preview-user').select_option('demo-vast-seller-1')
             await page.reload()
             await expect(page.locator('#preview-user')).to_have_value('demo-vast-seller-1')
-            await expect(page.locator('#nav [data-go="partner-hub-results"]')).to_have_count(0)
+            await expect(page.locator('#nav [data-go="partner-hub-results"]')).to_have_count(1)
             await page.locator('#return-internal').click()
             await page.evaluate("Portal.openPartnerWork('vast','order-list')")
             await page.reload()

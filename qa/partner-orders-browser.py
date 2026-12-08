@@ -238,7 +238,7 @@ async def main():
                 await page.locator('[data-ow-search]').fill('Fiktiv Testkund')
                 await expect(page.locator('#ow-order-list tbody')).to_contain_text('Aktivt avtal')
                 await page.evaluate("Portal.openPartnerWork('vast','order-commission')")
-                await expect(page.locator('.oc-monthly-table')).to_contain_text('Total provision')
+                await expect(page.locator('.oc-monthly-table')).to_contain_text('Total ersättning')
                 await expect(page.locator('.oc-monthly-table')).to_contain_text('Bindande avtal')
                 await expect(page.locator('#oc-explanation')).to_contain_text('Så här har vi räknat')
                 await page.locator('#oc-dataset').select_option('new')

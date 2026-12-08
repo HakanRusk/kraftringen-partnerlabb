@@ -2,7 +2,7 @@
   'use strict';
   const P=window.Portal;
   const keys=['sales','property','employee'];
-  const areaLabels={sales:'Försäljning',move:'Inflyttningsservice',stock:'Fastighetsbestånd',results:'Resultat & ersättning',learn:'Utbildning',employee:'Personalavtal'};
+  const areaLabels={sales:'Försäljning',move:'Inflyttningsservice',stock:'Fastighetsbestånd',results:'Ekonomiska uppgifter',learn:'Utbildning',employee:'Personalavtal'};
   const byService={sales:['sales','results','learn'],property:['move','stock','results','learn'],employee:['employee']};
   function get(id){
     const org=P.getPartner(id);

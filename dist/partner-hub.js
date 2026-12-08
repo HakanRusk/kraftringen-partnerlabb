@@ -67,18 +67,14 @@
     if(content){sections+=serviceSection('property','Fastigheter & inflyttning','Aktuellt bestånd och registrerade underlag vid affärsdatumet. Periodurvalet ändrar inte nuläget.',(estate()?link('estate-home','Öppna beståndet'):'')+(A.allowed('movein-contracts')?link('movein-contracts','Anmäl inflyttning'):''),content);content='';}
     if(!salesOnly&&A.allowed('shared-commission')&&P.commerce?.data().models[P.partner]){
       content+=P.commerceUI.reportPanel(P.partner,months);
-    }else if(!salesOnly&&A.allowed('order-commission')&&sales().length){
-      content+=panel('Försäljningsersättning',dashboardTable(['Månad','Godkända','Bindande','Förskott','Tillägg','Total ersättning'],months.map(m=>{const c=P.face2faceCommission.calculate(orders,m),money=n=>c.missing.length?'Underlag saknas':P.face2faceCommission.money(n);return [P.e(m),c.approved,c.confirmed,money(c.advance),money(c.extra),money(c.amount)];}))+link('order-commission','Visa beräkning och Excel'));
-    }else if(!salesOnly&&property()&&P.testServices?.right('results')){
-      content+=panel('Fastighetsersättning',dashboardTable(['Månad','Nya aktiveringar','Kr per avtal','Beräknad ersättning'],months.map(m=>{const c=P.propertyCommission.calculate(P.partner,m);return [P.e(m),c.activated??'Underlag saknas',c.rate===null?'Underlag saknas':P.face2faceCommission.money(c.rate),c.amount===null?'Underlag saknas':P.face2faceCommission.money(c.amount)];}))+link('property-results','Visa beräkning och Excel'));
     }
-    if(content){sections+=serviceSection('compensation','Ersättning','Samlad rapport enligt partnerns tilldelade ersättningsmodell. Excel och beräkningsvillkor visas direkt.',link('partner-hub-results','Alla ersättningsunderlag'),content);content='';}
+    if(content){sections+=serviceSection('compensation','Ersättningar','Utfall enligt era villkor.',link('shared-commission','Visa ersättningsunderlag'),content);content='';}
     if(!salesOnly&&P.testServices?.granted('employee'))sections+=serviceSection('employee','Personalavtal','Partnerns erbjudande och aktuella underlag.',link('employee-overview','Visa personalavtal'),'<p>Underlag saknas tills erbjudandet har konfigurerats.</p>');
     if(!salesOnly&&A.allowed('support')){
       const requests=(Array.isArray(P.state.support)?P.state.support:[]).filter(r=>r.partner===P.partner).slice().sort((a,b)=>String(b.created).localeCompare(String(a.created)));
       sections+=serviceSection('support','Ärenden & kontakt','Lokala testförfrågningar. Inga meddelanden skickas till Kraftringen.',link('support','Nytt ärende'),panel('Senaste förfrågningar',requests.length?dashboardTable(['Ärende','Område','Skapat','Status'],requests.slice(0,5).map(r=>[P.e(r.title),P.e(r.type),P.e(String(r.created||'').slice(0,10)),'Lokalt test'])):'<p>Inga testförfrågningar registrerade.</p>'));
     }
-    return page(salesOnly?'Säljyta':'Översikt',(!salesOnly?'<div class="hub-welcome"><strong>Välkommen, '+P.e(A.current()?.name||'')+'</strong><p>Din arbetsöversikt · '+P.e(P.getPartner().name)+'</p></div>':'')+period+'<p>Utfall till och med '+date+'. Ersättning redovisas per hel kalendermånad som berörs av urvalet. Aktuella arbetslistor visas oberoende av period.</p>'+sections);
+    return page(salesOnly?'Säljyta':'Översikt',(!salesOnly?'<div class="hub-welcome"><strong>Välkommen, '+P.e(A.current()?.name||'')+'</strong><p>Din arbetsöversikt · '+P.e(P.getPartner().name)+'</p></div>':'')+period+'<p>Utfall till och med '+date+'. Aktuella arbetslistor visas oberoende av period.</p>'+sections);
 
   }
   function agreement() {
@@ -115,6 +111,7 @@
       section='partner-hub-services';
       return property()?(estate()?'estate-home':'property-intake'):sales().length?'order-list':P.getPartner().type==='employee'?'employee-overview':'support';
     }
+    if(id==='partner-hub-results'&&P.partnerCompensation)return 'partner-results-overview';
     if(id==='partner-hub-results'){
       section=id;if(!A.allowed('partner-hub-results'))return 'overview';
       if(P.commerce?.data().models[P.partner] || (!sales().length && !property()) || A.current()?.role==='seller')return 'shared-commission';

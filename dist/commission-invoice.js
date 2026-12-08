@@ -7,6 +7,7 @@
     if(!allowed())throw new Error('Fakturaunderlag visas endast för partnerns säljledare och Kraftringen.');
     if(!P.orderWorkspace?.healthy())throw new Error('Orderunderlaget kan inte läsas.');
     const selected=C.selection();
+    if(P.partnerCompensation&&!P.partnerCompensation.can(P.partner,'sales',selected.month,'legacy-sales'))throw Error('Underlaget är inte tillgängligt.');
     if(selected.example)throw new Error('Välj partnerns försäljningsunderlag före export.');
     const c=C.calculate(selected.rows,selected.month);
     if(c.missing.length)throw new Error('Komplettera saknade eller felaktiga händelsedatum före export.');
@@ -114,7 +115,7 @@
   async function download(button){
     const month=button?.dataset.ocExport;if(month)C.selectMonth(month);const status=button?.closest('td')?.querySelector('[role=status]');if(button)button.disabled=true;
     try{const {book,report,filename}=buildWorkbook();
-      await P.saveExcel({filename,status,build:()=>book.xlsx.writeBuffer(),valid:()=>allowed()&&P.prototypeUsers.current()?.id===report.actor&&P.partner===report.partner});
+      await P.saveExcel({filename,status,build:()=>book.xlsx.writeBuffer(),valid:()=>allowed()&&(!P.partnerCompensation||P.partnerCompensation.can(P.partner,'sales',report.month,'legacy-sales'))&&P.prototypeUsers.current()?.id===report.actor&&P.partner===report.partner});
     }catch(error){if(status)status.textContent=error.message||'Exporten kunde inte skapas. Försök igen.';else P.toast(error.message||'Exporten kunde inte skapas.');}finally{if(button)button.disabled=!allowed();}
   }
   const previousBind=C.bind;C.bind=()=>{previousBind();document.querySelectorAll('[data-oc-export]').forEach(button=>button.onclick=()=>download(button));};

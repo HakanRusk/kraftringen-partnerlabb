@@ -60,6 +60,7 @@ function report(partner,month,mode='approved') {
  try {
    if(!canReport(partner))throw Error('Åtkomst saknas.');
    E.months(month,month);
+   if(P.partnerCompensation&&!P.partnerCompensation.shared(partner,month))throw Error('Underlaget är inte tillgängligt.');
    const c=data(),versions=c.models[partner],end=E.end(month),asOf=date()<end?date():end;
    if(mode!=='approved'&&!admin())throw Error('Förslagsjämförelse kräver administratör.');
    if(!versions?.length){

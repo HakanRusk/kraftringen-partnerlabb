@@ -531,3 +531,16 @@ lägenhet och namngiven fastighetsägare/hyresgäst som avtalspart. När hyresg�
 ansvarar själv visas uttryckligen okänd avtalsstatus; känd ansvarig person är
 inte automatiskt verifierad avtalspart. Äldre testdata kompletteras additivt.
 Sparade avtalsfakta har företräde framför nya fiktiva grundexempel.
+
+### Partnerns ersättningssynlighet · 8 december 2026
+
+Håkan godkänner neutralt Resultat i partnernavigationen och villkorad Ersättningar.
+Ingen ersättningsrätt innebär inga ekonomitabeller, tomma provisionsrutor eller
+hänvisningar till andra partners villkor. Rätten knyts till partner, tjänst,
+modell och månadsperiod; ekonomisk användarbehörighet prövas separat.
+Befintlig historik och berättigade nollutfall bevaras. Förhandsvisning använder
+samma effektiva partneranvändare. Kraftringens interna administration behålls.
+Nya partners får ingen rätt automatiskt. Endast befintliga namngivna fiktiva
+upplägg för vast/syd/estate1 har kompatibla standardperioder. Lokalt sparade
+uttryckliga villkor går före dessa, även efter installation av testpaketet.
+Ingen förändring av verkliga affärsvillkor eller backend ingår.
