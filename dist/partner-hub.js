@@ -33,14 +33,45 @@
     const crm=P.getPartner().crmMode==='portal' && A.allowed('crm')?jump('crm','Kunddialoger och affärsmöjligheter'):'';
     return page(label[category],'<button class="btn btn-primary" data-hub-order="'+category+'">'+(category==='consumer'?'Skapa order':'Skapa offert')+'</button>'+panel('Kundarbete',links+crm)+panel('Tilldelade produkter','<ul>'+products.map(v=>'<li>'+P.e(v)+'</li>').join('')+'</ul>'));
   }
+  let dashboardMonth='';
+  const dashboardTable = (headers, rows) => '<div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+P.e(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(cells=>'<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  const metrics = values => '<dl class="hub-metrics">'+values.map(([label,value])=>'<div><dt>'+P.e(label)+'</dt><dd>'+P.e(String(value))+'</dd></div>').join('')+'</dl>';
   function home() {
-    if(property() && estate() && !sales().length)return P.estatePortfolio.overview();
+    const date=P.commerce?.date()||new Intl.DateTimeFormat('sv-SE').format(new Date()), month=dashboardMonth||date.slice(0,7);
+    const orders=(P.commerce?.orderRows(date,P.partner)||P.orderWorkspace.orders()).filter(o=>o.partner===P.partner&&o.contractKind!=='network');
     const actions=sales().map(cat=>'<button class="btn btn-primary" data-hub-order="'+cat+'">'+(cat==='consumer'?'Ny order · privat':'Ny order · företag')+'</button>').join('');
-    const orders=sales().length?P.orderWorkspace.orders():[];
-    let attention='';
-    if(sales().length)attention+=jump('order-list',P.userTest?'Ordrar':'Ordrar & resultat',orders.filter(o=>['sent','needs_completion'].includes(o.status)).length+' att följa upp');
-    if(estate())attention+=jump('estate-cases','Fastighetsärenden',P.estatePortfolio.attention()+' ärenden att följa upp');
-    return page(P.userTest?'Start':'Översikt','<div class="hub-actions">'+actions+(estate()?P.estatePortfolio.shortcuts():'')+'</div>'+(attention?panel('Att följa upp',attention):'')+panel('Mina tjänster',services()));
+    let content='';
+    if(sales().length){
+      const inMonth=key=>orders.filter(o=>String(o[key]||'').startsWith(month)).length;
+      const stages=[['Utkast',['draft']],['Inväntar godkännande',['sent','needs_completion']],['Registrerade / godkända',['registered','approved','confirmation_sent']],['Bindande / väntar start',['confirmed','awaiting_start']],['Aktiva',['active']]];
+      const pipeline=stages.map(([label,states])=>[label,orders.filter(o=>states.includes(o.status)).length]);
+      content+=panel('Försäljning · '+month,metrics([['Inkomna denna månad',inMonth('registeredAt')],['Godkända denna månad',inMonth('approvedAt')],['Bindande denna månad',inMonth('confirmedAt')],['Leveransstarter denna månad',inMonth('activeAt')]])+
+        '<div class="hub-distribution">'+pipeline.map(([label,n])=>'<div><span>'+label+'</span><meter min="0" max="'+Math.max(1,orders.length)+'" value="'+n+'">'+n+'</meter><strong>'+n+'</strong></div>').join('')+'</div>');
+      const waiting=orders.filter(o=>['draft','sent','needs_completion'].includes(o.status)).slice(0,5);
+      content+=panel('Ordrar att följa upp',waiting.length?dashboardTable(['Kund','Produkt','Status','Order'],waiting.map(o=>[P.e(o.customerSnapshot?.name||o.customerId||'Kunduppgift saknas'),P.e(o.product||'—'),P.e(P.orderWorkspace.statuses[o.status]||o.status),'<button class="text-button" data-ow-open="'+P.e(o.id)+'">Öppna</button>'])):'<p>Inga ordrar väntar på åtgärd.</p>');
+    }
+    if(estate()){
+      const E=P.estatePortfolio, registry=E.registry();
+      content+=panel('Fastighetsbestånd',metrics([['Fastigheter',registry.buildings.length],['Hyresobjekt',registry.units.length],['Ärenden att följa upp',E.attention()]])+
+        dashboardTable(['Hyresobjekt','Nätägare','Elnät','Elhandel'],registry.units.slice(0,5).map(u=>[P.e((registry.buildings.find(b=>b.id===u.building)?.address||'')+' · '+u.number),P.e(E.networkOwner(u)?.name||'Underlag saknas'),P.e(E.contractStatus(u,'network',date).label),P.e(E.contractStatus(u,'trade',date).label)]))+'<button class="text-button" data-go="estate-home">Visa hela beståndet</button>');
+    }
+    if(A.allowed('movein-contracts')){
+      const cases=(P.state.moveinContracts?.partners?.[P.partner]?.cases||[]);
+      const service=P.moveinService?.rows(P.partner)||[];
+      content+=panel('Inflyttningar och ärenden',metrics([['Registrerade inflyttningar',cases.length],['Serviceunderlag',service.length],['Behöver kompletteras',service.filter(r=>r.handoverStatus==='needs_info').length]])+
+        (service.length?dashboardTable(['Hyresgäst','Adress','Inflyttning','Status'],service.slice(0,5).map(r=>[P.e(r.name),P.e(r.address),P.e(r.moveDate||'—'),P.e(P.moveinService.statusLabel(r))])):'<p>Inga serviceunderlag registrerade.</p>')+
+        '<button class="text-button" data-go="movein-contracts">Hantera inflyttningar</button>');
+    }
+    if(A.allowed('shared-commission')&&P.commerce?.data().models[P.partner]){
+      content+=P.commerceUI.reportPanel(P.partner,[month]);
+    }else if(A.allowed('order-commission')&&sales().length){
+      const c=P.face2faceCommission.calculate(orders,month);
+      content+=panel('Ersättning · '+month,metrics([['Godkända avtal',c.approved],['Bindande avtal',c.confirmed],['Beräknad provision',c.missing.length?'Underlag saknas':P.face2faceCommission.money(c.amount)]])+'<button class="text-button" data-go="order-commission">Visa provisionsrapport</button>');
+    }else if(property()&&P.testServices?.right('results')){
+      const c=P.propertyCommission.calculate(P.partner,month);
+      content+=panel('Ersättning · '+month,metrics([['Nya aktiveringar',c.activated??'Underlag saknas'],['Beräknad ersättning',c.amount===null?'Underlag saknas':P.face2faceCommission.money(c.amount)]])+'<button class="text-button" data-go="property-results">Visa ersättningsrapport</button>');
+    }
+    return page('Översikt','<label class="field hub-period">Månad<input type="month" id="hub-month" value="'+month+'"></label><p>Utfall till och med '+date+'. Försäljning och ersättning avser '+month+'.</p><div class="hub-actions">'+actions+(estate()?P.estatePortfolio.shortcuts():'')+'</div><div class="hub-dashboard">'+(content||'<p>Resultatunderlag saknas för dina tilldelade tjänster.</p>')+'</div>');
   }
   function agreement() {
     const m=P.state.internalSales?.partners?.[P.partner] || {};
@@ -54,7 +85,8 @@
     agreement
   };
   for(const [key,render] of Object.entries(routes))P.register('partner-hub-'+key,{render:()=>active()?render():'',bind:()=>{
-    if(key==='home' && property() && estate() && !sales().length)P.estatePortfolio.bind();
+
+    const period=document.querySelector('#hub-month');if(period)period.onchange=()=>{if(/^\d{4}-(0[1-9]|1[0-2])$/.test(period.value)){dashboardMonth=period.value;P.render();}};
     document.querySelectorAll('[data-hub-order]').forEach(b=>b.onclick=()=>{
       const category=b.dataset.hubOrder,product=P.productCatalog.availableProducts(category,P.partner)[0];
       if(!product)return P.toast('Inga produkter är tilldelade.');

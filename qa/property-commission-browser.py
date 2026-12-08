@@ -36,7 +36,7 @@ async def main():
             await page.screenshot(path=str(OUT/f'report-property-commission-{width}.png'),full_page=True)
             await page.locator('[data-pc-detail="2026-09"]').click()
             await expect(page.locator('.oc-calculation')).to_contain_text('21 aktiverade avtal')
-            await page.evaluate('Portal.closeDialog()')
+            await expect(page.locator('#portal-dialog')).not_to_be_visible()
             async with page.expect_download() as event:
                 await page.locator('[data-pc-export="2026-09"]').click()
             download=await event.value

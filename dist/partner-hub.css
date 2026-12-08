@@ -13,3 +13,18 @@
 .hub-list [hidden],tr[data-unit-address][hidden]{display:none}
 
 .hub-tabs button{min-height:44px}.oc-row-actions a{overflow-wrap:anywhere}.oc-monthly-table [role=status] a{display:block;overflow-wrap:anywhere}
+.hub-page:has(.hub-dashboard){max-width:100%}
+.hub-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.hub-dashboard>.card{padding:1.25rem;margin:0;min-width:0}
+.hub-dashboard>.co-report{grid-column:1/-1}
+.hub-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1rem;margin:0}
+.hub-metrics dt{font-size:.875rem}.hub-metrics dd{margin:.25rem 0;font-size:1.5rem;font-weight:700}
+.hub-distribution{display:grid;gap:.5rem}.hub-distribution>div{display:grid;grid-template-columns:minmax(130px,1fr) 1fr 2rem;align-items:center;gap:.5rem}
+.hub-distribution meter{width:100%;accent-color:var(--kf-navy)}
+.hub-dashboard th,.hub-dashboard td{padding:.6rem;text-align:left;vertical-align:top}
+@media(max-width:1000px){.hub-dashboard{grid-template-columns:1fr}}
+.hub-dashboard>.card{align-content:start}
+.hub-dashboard table{font-size:.875rem;table-layout:auto}
+.hub-dashboard th,.hub-dashboard td{overflow-wrap:normal;word-break:normal;min-width:5rem}
+.hub-distribution meter::-webkit-meter-optimum-value{background:var(--kf-navy)}
+.hub-period{max-width:16rem}.hub-period input{font:inherit;padding:.6rem;border:1px solid var(--kf-navy-40);border-radius:8px}

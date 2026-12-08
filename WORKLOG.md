@@ -1343,3 +1343,13 @@ hade centrerat dialogen längre ned än skärmens synliga del. Dialogöppning
 skrollar nu fram ramen och begränsar dialoghöjden till föräldrafönstret.
 Ingen force-click eller försvagad testassertion. Riktade modell-/DOM-/Excel-
 och adminåtkomsttester omkörda; nytt produktionsbygge. Ny CI krävs på fixen.
+
+## 8 december 2026 · Dashboard och synlig provisionsberäkning
+På Håkans uppdrag ersätts partnerns startmeny med dashboard för tilldelade
+tjänster. Gemensam rapport visar antals- och beloppskolumner samt modellvillkor
+och kohortavräkning direkt. Äldre rapporter visar förklaringen i sidan.
+Gemensam Excel använder ordinarie nedladdningsfunktion och får avtalsdatum
+och avräkning. Behörigheter, observationsdatum och frysta rapporter återanvänds.
+Verifiering omfattar befintliga Node/DOM-sviter, dashboard för blandad partner
+i Chromium, produktionsbygge och återläsning av Excel med kontrollbelopp.
+Publiceringskvittens följer efter integration.

@@ -21,7 +21,7 @@ click('#nav [data-go="estate-home"]');assert.equal(P.page,'estate-home');assert.
 click('#nav [data-go="test-sales"]');assert.equal(P.page,'test-sales');assert.equal(P.prototypeUsers.current().id,'demo-syd-manager');
 P.prototypeUsers.signIn('demo-vast-manager');click('#nav [data-go="partner-hub-results"]');assert.equal(P.page,'order-commission');assert.ok(d.querySelector('.oc-monthly-table'));click('#nav [data-go="academy"]');assert.equal(P.page,'academy');assert.ok(d.querySelector('#view [data-go="academy-library"]'));
 P.prototypeUsers.signIn('demo-estate-manager');assert.ok(menu().includes('Fastighetsbestånd'));assert.ok(!menu().includes('Säljyta'));click('#nav [data-go="partner-hub-results"]');assert.equal(P.page,'property-results');
-P.go('overview');assert.ok(d.querySelector('[data-unit-search]'));click('[data-estate-unit="a1"]');
+P.go('estate-home');assert.ok(d.querySelector('[data-unit-search]'));click('[data-estate-unit="a1"]');
 assert.equal(P.page,'estate-portfolio');
 const form=d.querySelector('#estate-change');
 assert.ok(form);
@@ -50,5 +50,19 @@ assert.doesNotMatch(d.querySelector('#view').textContent,/commerce-links,Kunder/
 P.prototypeUsers.signIn('demo-estate-manager');P.go('partner-hub-results');
 assert.equal(P.page,'shared-commission');
 assert.match(d.querySelector('#view').textContent,/1\s?500 kr/);
+
+P.go('overview');assert.ok(d.querySelector('.hub-dashboard'));
+assert.match(d.querySelector('#view').textContent,/Fastighetsbestånd/);
+assert.match(d.querySelector('#view').textContent,/Så här har vi räknat/);
+P.prototypeUsers.signIn('demo-syd-manager');P.go('overview');
+assert.match(d.querySelector('#view').textContent,/Försäljning/);
+assert.match(d.querySelector('#view').textContent,/Fastighetsbestånd/);
+P.prototypeUsers.signIn('demo-vast-seller-1');P.go('overview');
+assert.doesNotMatch(d.querySelector('#view').textContent,/Fastighetsbestånd|Så här har vi räknat/);
+P.prototypeUsers.signIn('demo-vast-manager');P.go('shared-commission');
+assert.equal(d.querySelectorAll('[data-co-report]').length,0,'Details are visible inline');
+assert.match(d.querySelector('#view').textContent,/Godkända|Kvalificerade/);
+assert.match(d.querySelector('#view').textContent,/Avräkning per godkännandemånad/);
+assert.equal(d.querySelectorAll('[data-co-excel]').length,3);
 dom.window.close();
 console.log('PASS anpassad meny, samlade tjänster, samma inflyttning och ärende, beståndssökning och intern förhandsvisning');
