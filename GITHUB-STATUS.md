@@ -1,5 +1,15 @@
 # Verifierad käll- och driftstatus
 
+Senaste publicering: **version 51, 8 december 2026 kl. 14:16 svensk tid**.
+PR #144 är integrerad i GitHub-main `2137a7c0817a466904939f50c47bb9956d3c9575`.
+39 Node-/DOM-sviter, 17 Chromium-sviter och QA gate passerade (CI 48067185827).
+Sites bekräftade `succeeded` för samma main-revision.
+Aktuell URL: https://kraftringen-partnerlabb-hakan.hakan-rusk.chatgpt.site.
+Befintlig anpassad åtkomst bevarades; inga delningsinställningar ändrades.
+Exakta version- och deployment-ID:n finns i [senaste publiceringskvittensen](WORKLOG.md).
+
+## Historisk verifiering 23–27 oktober 2026
+
 Senaste publicering kontrollerad 27 oktober 2026; övertagandets åtkomstkontroller
 är från 23 oktober. Huvudkälla:
 https://github.com/HakanRusk/kraftringen-partnerlabb.
