@@ -14,7 +14,12 @@ administrationsformuläret, omladdning och identiska partnervyer.
 Manuell webbläsarkontroll: Kim sparade Ingen ersättning för Exempelfastigheter
 från januari 2026; Lo-förhandsvisningen visade neutral Översikt och Resultat
 utan ekonomiska tabeller eller länkar. Endast lokala fiktiva testdata ändrades.
-Slutlig CI- och publiceringskvittens lämnas efter körning.
+Lokalt npm test: 40 sviter utan fel. Runtime-bygget passerade.
+Första CI: Node/DOM grönt; 16 av 18 Chromium-sviter passerade. Testet för
+nya partners förväntade den avsiktligt borttagna kickbackrutan; ändrat till
+neutral vy med oförändrat antal serviceärenden. Nya webbläsartestets andra
+kontobyte separeras från arbetsytebytet, med synlig översikt som mellankontroll.
+Slutlig CI- och publiceringskvittens lämnas efter omkörningen.
 
 # Konsekvent portalnavigation och exakt partnerförhandsvisning · 8 december 2026
 

@@ -35,7 +35,10 @@ async def main():
             for route,body in snapshots.items():
                 await page.evaluate('(route)=>Portal.go(route)',route)
                 assert await page.locator('#view').inner_text()==body
-            await page.evaluate("Portal.prototypeUsers.signIn('demo-admin');Portal.openPartnerWork('estate1','partner-detail')")
+            await page.goto(BASE+'#test-users')
+            await page.locator('[data-pu-login="demo-admin"]').click()
+            await expect(page.locator('#view h1')).to_have_text('Översikt')
+            await page.evaluate("Portal.openPartnerWork('estate1','partner-detail')")
             await page.get_by_role('button',name='Ersättningsvillkor',exact=True).click()
             await page.get_by_label('Ersättningsform',exact=True).select_option('other')
             await page.get_by_label('Från månad',exact=True).fill('2026-05')
