@@ -57,7 +57,80 @@
   const flowStages=['registered','approved','confirmation_sent','confirmed','active'];
   const historyStages=['draft','sent','registered','approved','confirmation_sent','confirmed','awaiting_start','active','rejected','cannot_confirm','needs_completion','withdrawn','lost_before_start','lost_after_start'];
   const statusDefinitions={sent:'Offerten har accepterats för utskick av mejltjänsten. Inväntar kompletta handlingar och Kraftringens mottagning.',draft:'Påbörjad order som ännu inte registrerats.',registered:'Registrerad order som väntar på granskning.',approved:'Ordern har godkänts. Godkännandemånaden styr provisionsförskottet.',confirmation_sent:'Orderbekräftelsen har skickats. Ordern kan nu ångras och räknas ännu inte som ett bindande avtal i provisionen.',rejected:'Ordern klarade inte den första granskningen.',cannot_confirm:'Godkänd order som inte kan bekräftas. Slutligt bortfall före utskick, exempelvis saknat nätavtal, felaktig adress eller kreditbedömning.',needs_completion:'Godkänd order som behöver rättas eller kompletteras före utskick. Ett vänteläge, inte ett slutligt bortfall.',withdrawn:'Ordern har ångrats efter skickad orderbekräftelse men innan avtalet blivit bindande. Äldre historik kan följa det tidigare flödet.',confirmed:'Avtalet har blivit bindande och väntar på avtalsstart. Bindandedatum används för avräkning mot godkännandemånadens förskott. Tidigare Bekräftad och Väntar på avtalsstart är nu samma status.',lost_before_start:'Ordern eller avtalet har avslutats före avtalsstart. Kan ske från registrering till bindande avtal. Tidigare uppnådda steg bevaras.',active:'Avtalets leverans har startat.',lost_after_start:'Ett tidigare aktivt avtal har avslutats.'};
+  // Daterade fakta från orderregistret. Önskad leveransstart är aldrig en aktivering.
+  const milestoneFields = {
+    draft:'createdAt', sent:'sentAt', registered:'registeredAt', approved:'approvedAt',
+    confirmation_sent:'confirmationSentAt', confirmed:'confirmedAt', active:'activeAt'
+  };
+  const observations = new WeakMap();
+  const stockholmDay = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm'});
+  function businessDay(at) {
+    if(typeof at!=='string'||!dateOK(at.slice(0,10)))return '';
+    if(at.length===10)return at;
+    return at.includes('T')&&Number.isFinite(Date.parse(at))?stockholmDay.format(new Date(at)):'';
+  }
+  function observeOrder(row,asOf) {
+    if(!dateOK(asOf))throw Error('Ogiltigt observationsdatum.');
+    const created=businessDay(row.createdAt);
+    if(created&&created>asOf)return null;
+    const history=(Array.isArray(row.statusHistory)?row.statusHistory:[]).filter(h=>h&&historyLabels[h.status]&&businessDay(h.at))
+      .map(h=>({...h})).sort((a,b)=>businessDay(a.at).localeCompare(businessDay(b.at))||Date.parse(a.at)-Date.parse(b.at));
+    // Daterade registerfält kan vara enda belägget i äldre ordrar. Bevara ordningen
+    // mellan verkliga historikposter även när flera steg har samma tidsstämpel.
+    for(const [status,field] of Object.entries(milestoneFields)) {
+      const at=row[field],day=businessDay(at);
+      if(status==='draft'&&(businessDay(row.registeredAt)===day||history.some(h=>businessDay(h.at)===day)))continue;
+      if(!day||history.some(h=>h.status===status&&businessDay(h.at)<=day))continue;
+      const index=history.findIndex(h=>businessDay(h.at)>day||
+        (businessDay(h.at)===day&&historyStages.indexOf(h.status)>historyStages.indexOf(status)));
+      history.splice(index<0?history.length:index,0,{status,at});
+    }
+    const visible=history.filter(h=>businessDay(h.at)<=asOf);
+    if(!visible.length)return null;
+    const latest=currentStatus(visible.at(-1).status);
+    const view={...row,status:latest,statusHistory:visible,events:(row.events||[]).filter(ev=>{
+      const day=businessDay(ev.at);
+      return day&&day<=asOf;
+    })};
+    for(const [status,field] of Object.entries(milestoneFields)){
+      const first=visible.find(h=>h.status===status);
+      view[field]=first?(status==='sent'?first.at:businessDay(first.at)):'';
+    }
+    view.createdAt=created||view.createdAt;
+    if(!view.sentAt)delete view.mailReceipt;
+    if(view.documentApprovals)view.documentApprovals=Object.fromEntries(
+      Object.entries(view.documentApprovals).filter(([,approval])=>{
+        const day=businessDay(approval?.at);
+        return day&&day<=asOf;
+      })
+    );
+    if(!view.confirmationSentAt){
+      delete view.withdrawalUntil;
+      delete view.agreementOn;
+      delete view.informationReceivedOn;
+      if(row.requestedStart)view.startDate=row.requestedStart;
+    }
+    if(!terminalStatuses.has(latest)){
+      delete view.cancellationFrom;
+      delete view.cancellationReason;
+      delete view.lossReason;
+    }
+    observations.set(view,{historical:visible.length<history.length||latest!==currentStatus(row.status)});
+    return view;
+  }
+  const historical=row=>observations.get(row)?.historical===true;
+  function observeRows(rows,asOf) {
+    return asOf?rows.map(row=>observeOrder(row,asOf)).filter(Boolean):rows;
+  }
+  const observationDate=()=>P.commerce?.enabled()?today():null;
+  function milestoneDate(row,status) {
+    const field=milestoneFields[status];
+    if(field&&observations.has(row))return businessDay(row[field]);
+    return [businessDay(row[field]),...historyFor(row).filter(h=>h.status===status).map(h=>businessDay(h.at))]
+      .filter(Boolean).sort()[0]||'';
+  }
   function historyFor(row) {
+    if(observations.has(row))return row.statusHistory;
     const result=Array.isArray(row.statusHistory)?row.statusHistory.filter(h=>historyLabels[h.status]&&dateOK(h.at?.slice(0,10))&&Number.isFinite(Date.parse(h.at))).map(h=>({...h})):[];
     for(const [status,field] of [['draft','createdAt'],['registered','registeredAt'],['approved','approvedAt'],['confirmation_sent','confirmationSentAt'],['confirmed','confirmedAt']])if((status!=='draft'||row.status==='draft')&&dateOK(row[field])&&!result.some(h=>h.status===status))result.push({status,at:row[field]});
     return result.sort((a,b)=>a.at.localeCompare(b.at)||(historyStages.indexOf(a.status)-historyStages.indexOf(b.status)));
@@ -81,7 +154,7 @@
     }
     return Number.isInteger(exit)&&known<=exit?exit:null;
   }
-  function reached(row,stage) {const index=flowPosition(row),target=flowStages.indexOf(stage);return index!==null&&target>=0&&index>=target;}
+  function reached(row,stage) {if(observations.has(row)&&['confirmed','active'].includes(stage))return !!row[milestoneFields[stage]];const index=flowPosition(row),target=flowStages.indexOf(stage);return index!==null&&target>=0&&index>=target;}
   function matchesFlow(row,value) {
     if(value==='flow:unknown')return row.status!=='draft'&&flowPosition(row)===null;
     const [prefix,kind,key,status]=value.split(':');
@@ -127,7 +200,8 @@
   function healthy() { const d=data();return d&&d.version===1&&Array.isArray(d.customers)&&Array.isArray(d.orders); }
   const customers = () => healthy()?data().customers.filter(r=>r&&inScope(r.partner)):[];
   const allOrders = () => healthy()?data().orders.filter(r=>r&&statuses[currentStatus(r.status)]):[];
-  const orders = () => allOrders().filter(r=>inScope(r.partner)&&(!P.prototypeUsers||P.prototypeUsers.canRead(r))).map(r=>r.status==='awaiting_start'?{...r,status:'confirmed'}:r);
+  const storedPartnerOrders = () => allOrders().filter(r=>inScope(r.partner)&&(!P.prototypeUsers||P.prototypeUsers.canRead(r)));
+  const orders = () => observeRows(storedPartnerOrders(),observationDate()).map(r=>r.status==='awaiting_start'?{...r,status:'confirmed'}:r);
   const selectedOrders = () => orders().filter(r=>!P.prototypeUsers||P.prototypeUsers.selected(r));
   function mutate(run) {
     if(!healthy())return {ok:false,message:'Det sparade orderunderlaget kan inte läsas. Inga data har skrivits över.'};
@@ -150,7 +224,9 @@
   }
   function saveOrder(input,id,register=false) {
     if(!inScope(P.partner))return {ok:false,message:'Välj en säljpartners demovy.'};
-    const old=id?orders().find(r=>r.id===id):null;
+    const view=id?orders().find(r=>r.id===id):null;
+    if(id&&(!view||historical(view)))return {ok:false,message:'Ordern kan inte redigeras vid valt affärsdatum.'};
+    const old=id?storedPartnerOrders().find(r=>r.id===id):null;
     if(id&&!old)return {ok:false,message:'Ordern finns inte i denna partnerdomän.'};
     if(old?.sourceMoveinId)return {ok:false,message:'Öppna Inflyttningsservice för att följa avtalet.'};
     if(old?.sourceDealId&&input.customerId!==old.customerId)return {ok:false,message:'Ordern är kopplad till CRM-affärens kund. Skapa en separat affär för en annan kund.'};
@@ -206,11 +282,14 @@
   const issueReasons={network:'Nätavtal saknas',address:'Felaktig adress',credit:'Kreditbedömning',other:'Annat'};
   function setStatus(id,status,reason='') {if(P.prototypeUsers&&!P.prototypeUsers.internal())return {ok:false,message:'Kraftringens handläggare hanterar orderstatus i prototypen.'};return mutate(d=>{
     const row=d.orders.find(r=>r.id===id&&inScope(r.partner));
+    if(row&&observationDate()){
+      const view=observeOrder(row,today());
+      if(!view||historical(view))return {ok:false,message:'Affärsdatum får inte ligga före orderns senaste händelse eller ett odaterat statussteg.'};
+    }
     if(row?.sourceMoveinId)return {ok:false,message:'Hantera inflyttningsavtalet i Inflyttningsservice.'};
     if(!row||!transitions[currentStatus(row.status)]?.includes(status))return {ok:false,message:'Statusändringen är inte tillgänglig.'};
     if(['cannot_confirm','needs_completion'].includes(status)&&!issueReasons[reason])return {ok:false,message:'Välj en orsak.'};
     if(status==='registered'&&P.commerce?.enabled()){const checked=P.commerce.checkPrice(row,row,true);if(!checked.ok)return checked;}
-    if(P.commerce?.enabled()&&historyFor(row).some(h=>h.at.slice(0,10)>today()))return {ok:false,message:'Affärsdatum får inte ligga före orderns senaste händelse.'};
     const before=currentStatus(row.status),at=P.commerce?.enabled()?today()+'T12:00:00Z':new Date().toISOString();
     row.statusHistory=[...historyFor(row),{status,at,...(issueReasons[reason]?{reason}: {})}];
     if(status==='lost_before_start')row.cancellationFrom=before;
@@ -252,7 +331,7 @@
   function periodControls() {
     const f=filter(),value=f.mode==='year'?f.year:f.mode==='week'?f.year+'-W'+f.week:f.mode==='month'?f.year+'-'+f.month:(f.day||today());
     const values=f.multi?.[f.mode]||(f.mode==='month'?monthSelection(f).map(m=>f.year+'-'+m):[value]);
-    return `<section class="ow-period card" aria-label="Periodfilter">${P.periodSet.render('orders',f.mode,values,(v,mode)=>{f.mode=mode;(f.multi||={})[f.mode]=v;f.year=v[0].slice(0,4);if(f.mode==='month'){f.month=v[0].slice(5);f.months=v.map(m=>m.slice(5));}if(f.mode==='week')f.week=v[0].slice(6);if(f.mode==='day')f.day=v[0];},undefined,{modes:['month','week','year','day']})}<p>Gemensam period för hela sidan. Tecknade avtal följer bindandedatum; orderflöde och lista följer <strong>registreringsdatum</strong>. Utkast och Skickad följer skapandedatum; Skickade ordrar följer utskicksdatum.</p></section>`;
+    return `<section class="ow-period card" aria-label="Periodfilter">${P.periodSet.render('orders',f.mode,values,(v,mode)=>{f.mode=mode;(f.multi||={})[f.mode]=v;f.year=v[0].slice(0,4);if(f.mode==='month'){f.month=v[0].slice(5);f.months=v.map(m=>m.slice(5));}if(f.mode==='week')f.week=v[0].slice(6);if(f.mode==='day')f.day=v[0];},undefined,{modes:['month','week','year','day']})}<p>Rapportperiod för hela sidan. ${observationDate()?'Observationsdatum: '+today()+'. ':''} Tecknade avtal följer bindandedatum; orderflöde och lista följer <strong>registreringsdatum</strong>. Utkast och Skickad följer skapandedatum; Skickade ordrar följer utskicksdatum.</p></section>`;
   }
 
   let flowView = 'waterfall';
@@ -300,6 +379,8 @@
     const catalog=P.productCatalog, allowedProducts=cat=>catalog?catalog.availableProducts(cat,P.partner):products[cat];
     const categories=catalog?catalog.allowedCategories(P.partner):['consumer','business'];
     const existing=orders().find(r=>r.id===id);
+    if(id&&!existing)return;
+    if(historical(existing))return detail(id);
     if(!existing&&catalog&&(!categories.some(cat=>allowedProducts(cat).length)||!catalog.lists(P.partner).length)){P.toast('Inga produkter eller prislistor är tilldelade. Kontakta Kraftringen.');return;}
     if(preset&&catalog&&!catalog.snapshot(preset.priceListId,preset.category,preset.product,P.partner)){P.toast('Produkten eller prislistan är inte tillgänglig.');return;}
     const correcting=!!existing&&existing.status!=='draft'&&P.prototypeUsers?.canManage();
@@ -340,6 +421,7 @@
   }
 
   function mailPanel(row) {
+    if(historical(row))return '<p>Historisk ordervy vid valt observationsdatum.</p>';
     if(P.userTest)return row.status==='draft'?'<section class="card"><button class="btn btn-primary" type="button" data-ow-send="'+e(row.id)+'">Skicka till Kraftringen · simulera</button><p id="ow-mail-message" role="status">Inget mejl skickas.</p></section>':'';
 
     if(row.mailReceipt){
@@ -357,12 +439,13 @@
   async function sendMail(id,button) {
     if(mailing.has(id))return {ok:false,message:'Utskicket pågår.'};
     let row=orders().find(r=>r.id===id);
+    if(historical(row))return {ok:false,message:'Utskick är inte tillgängligt i en historisk ordervy.'};
     if(row&&P.learningProgram){const access=P.learningProgram.check(row.category,row.product);if(!access.ok){P.toast(access.message);return access;}}
     if(P.userTest){
       if(!row||row.status!=='draft')return {ok:false,message:'Öppna ett eget utkast.'};
       if(P.commerce?.enabled()){const check=P.commerce.checkPrice(row,row,true);if(!check.ok){P.toast(check.message);return check;}}
-      const at=new Date().toISOString();
-      const result=mutate(d=>{const target=d.orders.find(r=>r.id===id&&r.partner===P.partner);if(!target||target.status!=='draft')return {ok:false,message:'Ordern är inte längre ett utkast.'};target.status='sent';target.sentAt=at;target.statusHistory=[...historyFor(row),{status:'sent',at}];target.events=[{at,text:'Skickad i användartest. Inget mejl eller avtal skickades.'},...(target.events||[])];return {ok:true};});
+      const at=observationDate()?today()+'T12:00:00Z':new Date().toISOString();
+      const result=mutate(d=>{const target=d.orders.find(r=>r.id===id&&r.partner===P.partner);if(!target||target.status!=='draft')return {ok:false,message:'Ordern är inte längre ett utkast.'};target.status='sent';target.sentAt=at;target.statusHistory=[...historyFor(target),{status:'sent',at}];target.events=[{at,text:'Skickad i användartest. Inget mejl eller avtal skickades.'},...(target.events||[])];return {ok:true};});
       P.toast(result.ok?'Ordern är Skickad i testportalen.':result.message);
       if(result.ok){P.render();detail(id);}
       return result;
@@ -417,7 +500,7 @@
     if(P.userTest)return;
     const row=orders().find(order=>order.id===id);
     const version=row?.mailReceipt?.approvalId;
-    if(!row?.mailReceipt?.approvalUrl||approvalRequests.has(id))return;
+    if(historical(row)||!row?.mailReceipt?.approvalUrl||approvalRequests.has(id))return;
     approvalRequests.add(id);
     try {
       const response=await fetch('/api/order-approval?id='+encodeURIComponent(version),{cache:'no-store',signal:AbortSignal.timeout(15000)});
@@ -469,8 +552,8 @@
     }
     const c=customers().find(c=>c.id===r.customerId);
     const history=historyFor(r);
-    P.openDialog('Order · '+statuses[r.status],`<div class="ow-form">${mailPanel(r)}${!r.mailAttempt&&(r.status==='draft'||P.prototypeUsers?.canManage())?`<button class="btn btn-primary" data-ow-edit="${e(id)}">${r.status==='draft'?'Redigera utkast':'Rätta order'}</button>`:''}${P.prototypeUsers?`<p>Ansvarig: <strong>${e(P.prototypeUsers.ownerName(r))}</strong></p>${P.prototypeUsers.canManage()?`<button class="btn btn-secondary" data-pu-assign="${e(id)}">Omfördela order</button>`:''}`:''}<h3>${e(c?.name||'Kund saknas')}</h3><p>${e(r.product)} · ${e(r.id)}</p><dl class="ow-detail"><div><dt>Registrerad</dt><dd>${date(r.registeredAt)}</dd></div><div><dt>Önskad start</dt><dd>${date(r.startDate)}</dd></div><div><dt>Avtalstid</dt><dd>${e(termLabel(r))}</dd></div><div><dt>Total årsvolym</dt><dd>${volumeLabel(r)}</dd></div></dl>${P.productCatalog?.savedPrice(r)||''}${r.facilities.map((f,i)=>`<section class="card ow-rule"><h4>Anläggning ${i+1}</h4><p>${e(f.installationId)} · ${e(f.area)}${f.network?' · '+e(f.network):''}<br>${fmt(Number(f.annualKwh))} kWh/år</p>${profiled.has(r.product)?`<p>${months.map((m,n)=>`${m}: ${fmt(Number(f.profile[n]))} kWh`).join(' · ')}</p>`:''}</section>`).join('')}${flowPosition(r)===null?'<p class="ow-notice">Okänd bortfallsfas: underlaget räcker inte för att placera bortfallet mellan två steg. Ordern finns i totalen men utanför det avstämda flödet. Sparad historik är oförändrad.</p>':''}<section class="ow-status-history"><h3>Statushistorik</h3><ol>${history.map(h=>`<li><strong>${historyLabels[h.status]}${issueReasons[h.reason]?`<small class="ow-history-reason">Orsak: ${issueReasons[h.reason]}</small>`:''}</strong><time datetime="${e(h.at)}">${h.at.includes('T')?new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',dateStyle:'medium',timeStyle:'short'}).format(new Date(h.at)):date(h.at)}</time></li>`).join('')||'<li>Inga daterade statussteg finns sparade.</li>'}</ol>${history.some(h=>h.status===r.status)?'':`<p>Aktuell status: ${statuses[r.status]} · Datum saknas i äldre underlag.</p>`}<p class="muted">Endast sparade datum visas. Övriga äldre mellanled, exempelvis datum för skickad orderbekräftelse, kan saknas. Tidigare Bekräftad och Väntar på avtalsstart räknas nu som Bindande avtal. Äldre steg visas med sina ursprungliga datum; saknat bindandedatum härleds inte från väntestatusen.</p></section>${!P.prototypeUsers||P.prototypeUsers.internal()?'<h3>Simulera nästa status</h3><p>Kraftringens lokala demohandläggning. Inga verkliga utskick görs.</p>':'<p>Kraftringen hanterar orderns status.</p>'}<div class="ow-actions">${(!P.prototypeUsers||P.prototypeUsers.internal()?transitions[r.status]:[]).map(s=>`<button class="btn btn-secondary" data-ow-transition="${s}" data-order="${e(id)}">${statuses[s]} · demo</button>`).join('')||'<span>Inga ytterligare statussteg.</span>'}</div><details><summary>Övrig händelselogg</summary><ul>${(r.events||[]).map(ev=>`<li>${e(ev.text)} <small>${e(ev.at.slice(0,10))}${ev.actor?' · '+e(P.prototypeUsers?.users().find(u=>u.id===ev.actor)?.name||ev.actor):''}</small>${ev.changes?`<ul>${Object.entries(ev.changes).map(([key,v])=>`<li>${e({customerId:'Kund',startDate:'Önskad start',termType:'Avtalstid',termMonths:'Antal månader',facilities:'Anläggningar'}[key]||key)}: ${e(key==='facilities'?`${v.before?.length||0} anläggningar uppdaterades till ${v.after?.length||0} anläggningar (detaljer sparade i händelseloggen)`:key==='customerId'?`${customers().find(c=>c.id===v.before)?.name||'—'} → ${customers().find(c=>c.id===v.after)?.name||'—'}`:`${v.before??'—'} → ${v.after??'—'}`)}</li>`).join('')}</ul>`:''}</li>`).join('')}</ul></details></div>`);
-    if(refresh)refreshApprovals(id);
+    P.openDialog('Order · '+statuses[r.status],`<div class="ow-form">${mailPanel(r)}${!historical(r)&&!r.mailAttempt&&(r.status==='draft'||P.prototypeUsers?.canManage())?`<button class="btn btn-primary" data-ow-edit="${e(id)}">${r.status==='draft'?'Redigera utkast':'Rätta order'}</button>`:''}${P.prototypeUsers?`<p>Ansvarig: <strong>${e(P.prototypeUsers.ownerName(r))}</strong></p>${P.prototypeUsers.canManage()?`<button class="btn btn-secondary" data-pu-assign="${e(id)}">Omfördela order</button>`:''}`:''}<h3>${e(c?.name||'Kund saknas')}</h3><p>${e(r.product)} · ${e(r.id)}</p><dl class="ow-detail"><div><dt>Registrerad</dt><dd>${date(r.registeredAt)}</dd></div><div><dt>Önskad start</dt><dd>${date(r.startDate)}</dd></div><div><dt>Avtalstid</dt><dd>${e(termLabel(r))}</dd></div><div><dt>Total årsvolym</dt><dd>${volumeLabel(r)}</dd></div></dl>${P.productCatalog?.savedPrice(r)||''}${r.facilities.map((f,i)=>`<section class="card ow-rule"><h4>Anläggning ${i+1}</h4><p>${e(f.installationId)} · ${e(f.area)}${f.network?' · '+e(f.network):''}<br>${fmt(Number(f.annualKwh))} kWh/år</p>${profiled.has(r.product)?`<p>${months.map((m,n)=>`${m}: ${fmt(Number(f.profile[n]))} kWh`).join(' · ')}</p>`:''}</section>`).join('')}${flowPosition(r)===null?'<p class="ow-notice">Okänd bortfallsfas: underlaget räcker inte för att placera bortfallet mellan två steg. Ordern finns i totalen men utanför det avstämda flödet. Sparad historik är oförändrad.</p>':''}<section class="ow-status-history"><h3>Statushistorik</h3><ol>${history.map(h=>`<li><strong>${historyLabels[h.status]}${issueReasons[h.reason]?`<small class="ow-history-reason">Orsak: ${issueReasons[h.reason]}</small>`:''}</strong><time datetime="${e(h.at)}">${h.at.includes('T')?new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',dateStyle:'medium',timeStyle:'short'}).format(new Date(h.at)):date(h.at)}</time></li>`).join('')||'<li>Inga daterade statussteg finns sparade.</li>'}</ol>${history.some(h=>h.status===r.status)?'':`<p>Aktuell status: ${statuses[r.status]} · Datum saknas i äldre underlag.</p>`}<p class="muted">Endast sparade datum visas. Övriga äldre mellanled, exempelvis datum för skickad orderbekräftelse, kan saknas. Tidigare Bekräftad och Väntar på avtalsstart räknas nu som Bindande avtal. Äldre steg visas med sina ursprungliga datum; saknat bindandedatum härleds inte från väntestatusen.</p></section>${!P.prototypeUsers||P.prototypeUsers.internal()?'<h3>Simulera nästa status</h3><p>Kraftringens lokala demohandläggning. Inga verkliga utskick görs.</p>':'<p>Kraftringen hanterar orderns status.</p>'}<div class="ow-actions">${(!historical(r)&&(!P.prototypeUsers||P.prototypeUsers.internal())?transitions[r.status]:[]).map(s=>`<button class="btn btn-secondary" data-ow-transition="${s}" data-order="${e(id)}">${statuses[s]} · demo</button>`).join('')||'<span>Inga ytterligare statussteg.</span>'}</div><details><summary>Övrig händelselogg</summary><ul>${(r.events||[]).map(ev=>`<li>${e(ev.text)} <small>${e(ev.at.slice(0,10))}${ev.actor?' · '+e(P.prototypeUsers?.users().find(u=>u.id===ev.actor)?.name||ev.actor):''}</small>${ev.changes?`<ul>${Object.entries(ev.changes).map(([key,v])=>`<li>${e({customerId:'Kund',startDate:'Önskad start',termType:'Avtalstid',termMonths:'Antal månader',facilities:'Anläggningar'}[key]||key)}: ${e(key==='facilities'?`${v.before?.length||0} anläggningar uppdaterades till ${v.after?.length||0} anläggningar (detaljer sparade i händelseloggen)`:key==='customerId'?`${customers().find(c=>c.id===v.before)?.name||'—'} → ${customers().find(c=>c.id===v.after)?.name||'—'}`:`${v.before??'—'} → ${v.after??'—'}`)}</li>`).join('')}</ul>`:''}</li>`).join('')}</ul></details></div>`);
+    if(refresh&&!historical(r))refreshApprovals(id);
   }
   function enable(value) {
     if(P.prototypeUsers&&!value)return;
@@ -531,5 +614,6 @@
     if(b.hasAttribute('data-ow-transition')){if(['cannot_confirm','needs_completion'].includes(b.dataset.owTransition))return issueDialog(b.dataset.order,b.dataset.owTransition);if(!confirm(b.dataset.owTransition==='registered'?'Bekräftar du att offerten och eventuell fullmakt är kompletta och godkända? Simulera därefter Kraftringens mottagning. Detta är inte en CRM-kvittens.':`Simulera ${statuses[b.dataset.owTransition]} för denna exempelorder?`))return;const result=setStatus(b.dataset.order,b.dataset.owTransition,b.dataset.owTransition==='registered'?'complete-demo-receipt':'');if(!result.ok)return P.toast(result.message);P.render();detail(b.dataset.order);}
   });
   document.addEventListener('DOMContentLoaded',()=>{installExamples();if(!enabled||P.demoMode||P.prototypeUsers)return;const params=new URLSearchParams(location.search);if(params.has('workspace')||params.has('partner')||params.has('movein'))return;let id;try{id=localStorage.getItem('partnerlabb.orders.identity');}catch{}if(sales(id))P.previewPartner(id);else if(params.get('proposal')==='orders')login();});
-  P.orderWorkspace={data,mutate,openOrder:orderDialog,detail,reportPeriod:()=>{const f=filter();return {mode:f.mode,day:f.mode==='day'?(f.day||today()):f.mode==='week'?P.periodSet.range('week',f.year+'-W'+f.week)[0]:f.year+'-'+(f.mode==='month'?monthSelection(f)[0]:'01')+'-01',months:f.mode==='month'?monthSelection(f):[],multi:f.multi};},monthLabel,monthSelection,sendMail,assignOrder,allOrders:()=>!P.prototypeUsers||P.prototypeUsers.internal()?allOrders():orders(),startProductOrder:preset=>{if(!inScope(P.partner)||P.demoMode)return;enable(true);orderDialog(undefined,preset);},statuses,products,customers,orders,saveCustomer,saveOrder,setStatus,matchPeriod,isoWeek,commission,enable,login,healthy,annualVolume,termLabel,reached,flowPosition,matchesFlow,flowSummary,historyFor,extraExamples,installExamples};
+  P.orderWorkspace={data,mutate,observeOrder,historical,milestoneDate,observedOrders:(asOf=observationDate())=>
+    observeRows(!P.prototypeUsers||P.prototypeUsers.internal()?allOrders():storedPartnerOrders(),asOf),openOrder:orderDialog,detail,reportPeriod:()=>{const f=filter();return {mode:f.mode,day:f.mode==='day'?(f.day||today()):f.mode==='week'?P.periodSet.range('week',f.year+'-W'+f.week)[0]:f.year+'-'+(f.mode==='month'?monthSelection(f)[0]:'01')+'-01',months:f.mode==='month'?monthSelection(f):[],multi:f.multi};},monthLabel,monthSelection,sendMail,assignOrder,allOrders:()=>!P.prototypeUsers||P.prototypeUsers.internal()?allOrders():orders(),startProductOrder:preset=>{if(!inScope(P.partner)||P.demoMode)return;enable(true);orderDialog(undefined,preset);},statuses,products,customers,orders,saveCustomer,saveOrder,setStatus,matchPeriod,isoWeek,commission,enable,login,healthy,annualVolume,termLabel,reached,flowPosition,matchesFlow,flowSummary,historyFor,extraExamples,installExamples};
 })();
