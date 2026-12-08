@@ -17,8 +17,10 @@ utan ekonomiska tabeller eller länkar. Endast lokala fiktiva testdata ändrades
 Lokalt npm test: 40 sviter utan fel. Runtime-bygget passerade.
 Första CI: Node/DOM grönt; 16 av 18 Chromium-sviter passerade. Testet för
 nya partners förväntade den avsiktligt borttagna kickbackrutan; ändrat till
-neutral vy med oförändrat antal serviceärenden. Nya webbläsartestets andra
-kontobyte separeras från arbetsytebytet, med synlig översikt som mellankontroll.
+neutral vy med oförändrat antal serviceärenden. Det nya testets exakta etikettselektor matchade inte en select med inbäddade
+alternativ; den använder nu formulärets namngivna kontroll. Manuellt verifierat
+att Annan ersättning maj–september sparas, med Ingen ersättning före och efter.
+Kontobyte och arbetsytebyte är också separata, med synlig översikt emellan.
 Slutlig CI- och publiceringskvittens lämnas efter omkörningen.
 
 # Konsekvent portalnavigation och exakt partnerförhandsvisning · 8 december 2026

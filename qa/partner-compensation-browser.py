@@ -40,7 +40,7 @@ async def main():
             await expect(page.locator('#view h1')).to_have_text('Översikt')
             await page.evaluate("Portal.openPartnerWork('estate1','partner-detail')")
             await page.get_by_role('button',name='Ersättningsvillkor',exact=True).click()
-            await page.get_by_label('Ersättningsform',exact=True).select_option('other')
+            await page.locator('#compensation-form select[name="kind"]').select_option('other')
             await page.get_by_label('Från månad',exact=True).fill('2026-05')
             await page.get_by_label('Till månad (valfri)',exact=True).fill('2026-09')
             await page.get_by_role('button',name='Spara villkor',exact=True).click()
