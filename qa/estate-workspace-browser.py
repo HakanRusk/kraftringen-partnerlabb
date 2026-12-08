@@ -16,7 +16,7 @@ async def main():
             await page.route('**/api/order-mail',lambda route:route.abort())
             await page.goto(BASE+'#test-users')
             await page.locator('[data-pu-login="demo-estate-manager"]').click()
-            await expect(page.locator('.hub-dashboard')).to_be_visible()
+            await expect(page.locator('[data-hub-service="property"] .hub-dashboard')).to_be_visible()
             await page.locator('#view [data-go="estate-home"]').first.click()
             await expect(page.locator('h1')).to_have_text('Mina fastigheter')
             await expect(page.locator('[data-building="building-0"] summary')).to_contain_text('Elnätsägare: Exempelnät AB')

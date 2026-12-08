@@ -72,7 +72,7 @@ async def main():
                     await choose_mode(page, mode)
                     assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width, mode)
                 await page.goto(BASE + '?workspace=syd#order-commission')
-                await expect(page.locator('.hub-page header')).to_contain_text('Face2face')
+                await expect(page.locator('.hub-page > header')).to_contain_text('Face2face')
                 await expect(page.locator('.oc-total')).to_have_count(0)
                 await page.locator('#pu-account').click()
                 await page.locator('[data-go="test-users"]').click()
