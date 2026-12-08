@@ -1,3 +1,27 @@
+# Publicerad version 51 · konsekvent portalnavigation · 8 december 2026
+
+Publicering lyckades 14:16 svensk tid. GitHub PR #144 integrerad i main:
+`2137a7c0817a466904939f50c47bb9956d3c9575`.
+CI 48067185827 är grön för PR-HEAD `34548c6f9b20d64c9b2b743eedb9573567ad364e`:
+39 Node-/DOM-sviter, 17 Chromium-sviter och QA gate. Testerna omfattar fasta
+menyer, identisk partnerförhandsvisning, roller, omladdning, sparade utkast,
+inflyttning, bilagor, provisionsrapporter och XLSX vid mobil- och datorbredder.
+Lokalt verifierades även layouten i webbläsaren. Slutligt runtimebygge lyckades;
+ren main överfördes till Sites med bibehållen historik, utan force-push.
+
+- Site: `appgprj_6adb2c876a0c8191b1fa3c755a73f61a`
+- Version 51: `appgprj_6adb2c876a0c8191b1fa3c755a73f61a~appgver_2cc15e41ee248191adbd20cca14f1f96`
+- Deployment: `appgdep_6b180321417481919ffb747a35199146`, status `succeeded`
+- URL: https://kraftringen-partnerlabb-hakan.hakan-rusk.chatgpt.site
+- Befintlig anpassad åtkomst bevarad. Inga delningsinställningar ändrades.
+
+Kim/Robin behåller sin internmeny i orderhandläggningen. Förhandsvisning väljer
+en faktisk aktiv partneranvändares lokala demorättigheter. Lo har en samlad
+yta för översikt, bestånd, inflyttning och ärenden. Kundkoppling ligger under
+Ordrar. Sparad order återgår till orderlistan. Detta är fortsatt lokal demo;
+serverbaserad användar- och partnerbehörighet har inte införts.
+Denna kvittens är en separat dokumentationsändring; dist/ är oförändrad.
+
 # Konsekvent portalnavigation och exakt partnerförhandsvisning · 8 december 2026
 
 Bas: GitHub-main `d1449bb91f4f265ac611a2c80245d1c83e591a61` (publicerad v50).
