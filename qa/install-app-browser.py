@@ -90,8 +90,12 @@ async def main():
             return context, page
 
         async def loaded(page, path=''):
-            await page.goto(BASE + '/' + path, wait_until='networkidle')
+            await page.goto(BASE + '/#test-users', wait_until='networkidle')
             await page.wait_for_function('window.Portal?.propertyIntake && window.Portal?.partnerResults')
+            actor = 'demo-estate-manager' if 'workspace=estate1' in path else 'demo-internal'
+            login = page.locator(f'[data-pu-login="{actor}"]')
+            if await login.count():
+                await login.click()
 
         async def snapshot(page):
             return await page.evaluate('JSON.stringify({state:Portal.state,storage:{...localStorage},role:Portal.role,partner:Portal.partner,page:Portal.page,url:location.href})')
@@ -117,6 +121,14 @@ async def main():
                 await open_guide(page, width)
                 text = await page.locator('#dialog-body').inner_text()
                 check(name + ': rätt plattformsinstruktion', all(word in text for word in expected))
+                platform = 'desktop' if name == 'desktop' else 'ios' if name.startswith('iphone') else 'android'
+                selected = page.locator('#install-app-guide [aria-pressed="true"]')
+                check(name + ': rätt enhetsval är förvalt', await selected.get_attribute('data-install-platform') == platform)
+                ios_control = page.locator('[data-install-platform="ios"]')
+                await ios_control.focus()
+                await page.keyboard.press('Enter')
+                check(name + ': kan byta till iPhone-guiden med tangentbord', await ios_control.get_attribute('aria-pressed') == 'true' and 'Dela → Lägg till på hemskärmen' in await page.locator('#install-app-steps').inner_text())
+                await page.locator(f'[data-install-platform="{platform}"]').click()
                 check(name + ': lokal data och inloggning förklaras', all(word in text for word in ['Internet', 'samma inloggning', 'separata i appen och webbläsaren']))
                 check(name + ': ingen syntetisk installationsknapp visas utan prompt', await page.locator('#install-app-confirm').is_hidden())
                 check(name + ': mobilmenyn är stängd bakom dialogen', not await page.locator('#sidebar').evaluate('(node)=>node.classList.contains("open")'))
@@ -251,7 +263,7 @@ async def main():
                 check(f'syntetiskt standalone {width}: egen fastighetspartnersida bevarad', await page.evaluate('Portal.role==="partner" && Portal.partner==="estate1" && Portal.page==="overview"') and await page.locator('#view h1').count() == 1)
                 if width < 900:
                     await page.locator('#menu-toggle').click()
-                await page.locator('#nav [data-go="property-results"]').click()
+                await page.locator('#nav [data-go="partner-hub-results"]').click()
                 check(f'syntetiskt standalone {width}: faktisk resultatnavigation fungerar', await page.evaluate('Portal.role==="partner" && Portal.partner==="estate1" && Portal.page==="property-results" && new URL(location.href).searchParams.get("workspace")==="estate1"'))
                 check(f'syntetiskt standalone {width}: ingen sidledsscroll', await page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
                 await page.screenshot(path=str(OUT / f'synthetic-standalone-{width}.png'), full_page=True)

@@ -25,7 +25,7 @@ for (const page of ['index', 'elakademin', 'utbildning-preview']) {
 function app(navigator = {}, standalone = false) {
   const listeners = {}, nodes = new Map();
   const node = key => {
-    if (!nodes.has(key)) nodes.set(key, {hidden: true, open: false, textContent: '', disabled: false, listeners: {}, addEventListener(name, fn) {this.listeners[name] = fn;}, click() {return this.listeners.click?.();}});
+    if (!nodes.has(key)) nodes.set(key, {hidden: true, open: false, textContent: '', disabled: false, setAttribute(name, value) {this[name] = value;}, listeners: {}, addEventListener(name, fn) {this.listeners[name] = fn;}, click() {return this.listeners.click?.();}});
     return nodes.get(key);
   };
   let html = '', menuOpen = false, menuCloses = 0;
@@ -33,6 +33,7 @@ function app(navigator = {}, standalone = false) {
   node('#sidebar').classList = {contains: () => menuOpen};
   node('#menu-toggle').click = () => {menuOpen = false; menuCloses++;};
   const window = {
+    location: {hash: '#overview'},
     matchMedia: () => mode,
     addEventListener: (name, fn) => {listeners[name] = fn;},
     Portal: {openDialog(title, text, mount) {
@@ -43,11 +44,18 @@ function app(navigator = {}, standalone = false) {
       node('#install-app-guide'); mount();
     }},
   };
+  const platforms = ['ios', 'android', 'desktop'].map(key => {
+    const control = node(key);
+    control.dataset = {installPlatform: key};
+    control.setAttribute = (name, value) => {control[name] = value;};
+    return control;
+  });
   const document = {
+    querySelectorAll: () => platforms,
     querySelector: key => key === '#install-app-guide' ? nodes.get(key) : node(key),
     addEventListener: (name, fn) => {listeners[name] = fn;},
   };
-  const context = vm.createContext({window, document, navigator: {userAgent: '', ...navigator}});
+  const context = vm.createContext({MutationObserver: class {constructor(fn) {listeners.render = fn;} observe() {}}, window, document, navigator: {userAgent: '', ...navigator}});
   vm.runInContext(script, context); listeners.DOMContentLoaded();
   const native = (outcome = 'accepted', error = false) => {
     let calls = 0, prevented = false;
@@ -56,7 +64,7 @@ function app(navigator = {}, standalone = false) {
     assert.equal(prevented, true);
     return () => calls;
   };
-  return {node, listeners, mode, native, html: () => html, menu: () => {menuOpen = true;}, menuCloses: () => menuCloses};
+  return {node, listeners, mode, native, window, html: () => html, menu: () => {menuOpen = true;}, menuCloses: () => menuCloses};
 }
 
 for (const navigator of [{userAgent: 'iPhone'}, {platform: 'MacIntel', maxTouchPoints: 5}]) {
@@ -70,6 +78,17 @@ const android = app({userAgent: 'Android'}); android.node('#install-app').click(
 assert.match(android.html(), /Chrome.*startskärmen/);
 const desktop = app(); desktop.node('#install-app').click();
 assert.match(desktop.html(), /Chrome eller Edge/);
+assert.match(desktop.html(), /data-install-platform="desktop" aria-pressed="true"/);
+assert.match(desktop.html(), /data-install-platform="ios" aria-pressed="false"/);
+desktop.node('ios').click();
+assert.match(desktop.node('#install-app-steps').innerHTML, /Safari.*Lägg till på hemskärmen/);
+assert.equal(desktop.node('ios')['aria-pressed'], 'true');
+assert.equal(desktop.node('desktop')['aria-pressed'], 'false');
+desktop.node('android').click();
+assert.match(desktop.node('#install-app-steps').innerHTML, /Chrome.*startskärmen/);
+assert.match(desktop.node('#install-app-tip').textContent, /telefon/);
+desktop.node('desktop').click();
+assert.match(desktop.node('#install-app-tip').textContent, /Dock/);
 assert.match(desktop.html(), /kan vara separata i appen och webbläsaren/);
 for (const [outcome, error, text] of [
   ['accepted', false, /sista steg/], ['dismissed', false, /avbröts/], ['accepted', true, /kunde inte öppnas/]
@@ -114,3 +133,16 @@ await nextButton.click();
 assert.equal(nextCount(), 1);
 assert.match(reopened.node('#install-app-status').textContent, /sista steg/);
 console.log('PASS manifest, PNG dimensions, iPhone/iPad/Android/desktop guidance, explicit install, cancel/error, standalone and late response. No storage APIs supplied to install controller.');
+
+const banner = app();
+assert.equal(banner.node('#install-app-banner').hidden, false);
+banner.node('#install-app-banner-open').click();
+assert.match(banner.html(), /Ett tryck bort/);
+banner.window.location.hash = '#partner-orders'; banner.listeners.render();
+assert.equal(banner.node('#install-app-banner').hidden, true);
+banner.window.location.hash = '#overview'; banner.listeners.render();
+assert.equal(banner.node('#install-app-banner').hidden, false);
+banner.listeners.appinstalled();
+assert.equal(banner.node('#install-app-banner').hidden, true);
+assert.equal(app({}, true).node('#install-app-banner').hidden, true);
+console.log('PASS overview install banner, route changes and installed mode.');

@@ -1,3 +1,24 @@
+# Installationsruta enligt Kundrummet · 8 december 2026
+
+Håkan beställde samma installationsupplägg som Rosenbergs Kundrummet.
+Referensens startsidesruta och enhetsväljare granskades i inloggad webbläsare.
+Återanvänder PR #139, HEAD 703a2012d5abca539394874b8d9e6d9669ee2c4f,
+och kompletterar på aktuell main c45c68a med startsidesruta och gemensam guide.
+Rutan visas på översikten och döljs i installerat läge. Ingen lokal data skrivs.
+Riktade Node-kontroller passerar; webbläsaren verifierade startsidesknappen,
+datorinstruktioner och växling till iPhone/Android. Fysisk OS-installation ej utförd.
+Publiceringskvittens lämnas efter CI, bygge och deployment.
+
+# Appguide med enhetsval · 8 december 2026
+
+Bas: GitHub-main `0deece6`. Partnerlabbs befintliga installationsguide visar
+nu en förvald knapp för iPhone/iPad, Android eller dator, med möjlighet att byta.
+Direktknappen visas bara när webbläsaren erbjuder installation. Manifest,
+inloggning och lokal data är oförändrade. 37 Node-/DOM-sviter passerade.
+Den fokuserade Chromium-kontrollen verifierade enhetsval, tangentbord, layout
+och simulerad installationsdialog; ingen fysisk telefoninstallation utförd.
+För ändringen krävs ordinarie granskning och publicering på Håkans privata Site.
+
 # Lokal kandidat för datumstyrda orderutfall · 8 december 2026
 
 Basrevision `779919e436abdcf3d11d1db78b53285fd57da0f2`. Gemensam orderläsning
