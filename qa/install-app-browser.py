@@ -264,6 +264,7 @@ async def main():
                 if width < 900:
                     await page.locator('#menu-toggle').click()
                 await page.locator('#nav [data-go="partner-hub-results"]').click()
+                await page.locator('.hub-tabs [data-go="legacy-order-commission"]').click()
                 check(f'syntetiskt standalone {width}: faktisk resultatnavigation fungerar', await page.evaluate('Portal.role==="partner" && Portal.partner==="estate1" && Portal.page==="property-results" && new URL(location.href).searchParams.get("workspace")==="estate1"'))
                 check(f'syntetiskt standalone {width}: ingen sidledsscroll', await page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
                 await page.screenshot(path=str(OUT / f'synthetic-standalone-{width}.png'), full_page=True)

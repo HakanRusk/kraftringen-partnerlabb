@@ -92,6 +92,7 @@ async def main():
         await page.goto(BASE + '#test-users')
         await page.locator('[data-pu-login="demo-estate-manager"]').click()
         await page.locator('#nav [data-go="partner-hub-results"]').click()
+        await page.locator('.hub-tabs [data-go="shared-commission"]').click()
         await expect(page.locator('#view')).to_contain_text('1 500 kr')
         assert not errors, errors
         await browser.close()

@@ -67,7 +67,7 @@
  const inPartner=()=>P.role==='partner'&&P.partnerHub?.active();
  const adminRoutes=['product-access','price-admin','commission-models','legacy-commission-studio','user-admin','commerce-demo','settings'];
  const propertyRoutes=['estate-home','estate-register','estate-portfolio','estate-cases','property-intake','property-manual','property-import','property-registrations','movein','property-default','property-partnership','movein-contracts'];
- const results=['order-commission','legacy-order-commission','shared-commission','property-results','partner-results','kickback','channel-economics','internal-analysis'];
+ const results=['partner-results-overview','order-commission','legacy-order-commission','shared-commission','property-results','partner-results','kickback','channel-economics','internal-analysis'];
  const learning=['academy','academy-library','product-facts'];
  const activeFor=(current)=>{
   if(current==='property-partnership')return 'partner-hub-agreement';
@@ -93,7 +93,7 @@
   oldRender();
   const nav=document.querySelector('#nav'),view=document.querySelector('#view');if(!nav||!view||!A.current())return;
   if(inPartner()){
-   const items=[['overview','Översikt','home'],...(sales()?partnerSales.slice(0,2):[]),...(estate()&&sales()?[E.right('stock')?propertyNav():['movein-contracts','Fastigheter & inflyttning','home']]:[]),...(E.right('results')?[['partner-hub-results','Resultat & ersättning','chart']]:[]),...(E.right('learn')?[partnerSales[2]]:[]),...(E.granted('employee')?[['employee-overview','Personalavtal','users']]:[]),['support','Stöd & ärenden','headphones'],['partner-hub-agreement','Samarbete','briefcase']];
+   const items=[['overview','Översikt','home'],...(sales()?partnerSales.slice(0,2):[]),...(estate()&&sales()?[E.right('stock')?propertyNav():['movein-contracts','Fastigheter & inflyttning','home']]:[]),['partner-hub-results','Resultat','chart'],...(E.right('learn')?[partnerSales[2]]:[]),...(E.granted('employee')?[['employee-overview','Personalavtal','users']]:[]),['support','Stöd & ärenden','headphones'],['partner-hub-agreement','Samarbete','briefcase']];
    const active=activeFor(P.page);
    setNav(nav,items,active);
    // One owner of workspace navigation; legacy modules may have added their own tabs.
@@ -103,7 +103,7 @@
     view.insertAdjacentHTML('afterbegin',stashNav(tabs,'Fastigheter & inflyttning'));
    }
    if(active==='order-list')view.insertAdjacentHTML('afterbegin',stashNav([['order-list','Ordrar'],['order-customers','Kunder'],['products','Produkter'],['commerce-links','Kundkoppling']],'Ordrar'));
-   if(active==='partner-hub-results')view.insertAdjacentHTML('afterbegin',stashNav([['shared-commission','Gemensam ersättning'],['order-commission','Försäljningsersättning'],['property-results','Fastighetsersättning']],'Resultat & ersättning'));
+   if(active==='partner-hub-results')view.insertAdjacentHTML('afterbegin',stashNav(P.partnerCompensation?P.partnerCompensation.tabLinks():[['order-commission','Ersättningar']],'Resultat'));
    if(active==='test-sales'||active==='academy'){
     view.querySelector(':scope > .hub-tabs')?.remove();
     if(active==='test-sales'&&P.page!=='test-sales')view.insertAdjacentHTML('afterbegin',stashNav(saleTabs(),'Försäljning'));

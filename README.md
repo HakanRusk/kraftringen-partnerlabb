@@ -11,6 +11,24 @@ Privat Sites-inloggning gäller; källkoden är publik.
 Verifierad publiceringsstatus och kvarstående kontroller finns i WORKLOG.md
 och GITHUB-STATUS.md. Utvecklingsagent och schemaläggning aktiveras separat.
 
+## Resultat och partnerns ersättningsvillkor
+
+Partnerns meny heter **Resultat**. Flikar, tabeller, beräkningar och Excelunderlag
+för **Ersättningar** visas bara för partnerns berättigade tjänster och perioder,
+och bara om användaren har åtkomst till ekonomiska uppgifter. Ingen ersättning
+visas inte som noll eller saknad provisionsmodell. Berättigat nollutfall visas däremot.
+Förhandsvisningen följer samma regler som vald partneranvändares inloggning.
+
+Kim Admin: **Partner- & tjänsteadministration → Öppna samarbete → Ersättningsvillkor**.
+Välj tjänst, ingen ersättning/provision/annan ersättning, månadsperiod och egen
+fastställd modell. Ett nytt villkor ersätter den valda perioden och bevarar
+perioderna utanför den. Avsluta normalt framåt i tiden så att historik finns kvar.
+Nya partners har ingen rätt till ersättning som standard. Befintliga namngivna
+fiktiva upplägg för Face2face, Savera och Exempelfastigheter bevaras tills de ändras.
+Modellversioner fastställs fortfarande i modelladministrationen. Beräkningsmotorn
+har en gemensam modellfamilj per partner, kopplad till huvudtjänsten; andra tjänster
+får ingen rätt automatiskt. Detta är lokala prototypregler, inte serverbehörighet.
+
 ## Konsekvent navigation och partnerförhandsvisning
 
 Vänstermenyn är fast för den inloggade användarens tjänster och rättigheter.

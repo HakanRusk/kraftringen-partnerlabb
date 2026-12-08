@@ -58,7 +58,7 @@ assert.ok(E.set('vast',['sales','property']).ok);
 assert.deepEqual(Array.from(E.rights(A.users().find(u=>u.id===saleUser))).sort(),['learn','sales']);
 assert.ok(E.setRights(saleUser,['move','results']).ok);
 assert.ok(A.signIn(saleUser).ok);
-assert.ok(A.allowed('movein-contracts') && A.allowed('shared-commission'));
+assert.ok(A.allowed('movein-contracts') && A.allowed('legacy-order-commission') && !A.allowed('shared-commission'));
 assert.ok(!A.allowed('estate-home') && !A.allowed('test-sales') && !A.allowed('academy'));
 P.go('test-sales');assert.notEqual(P.page,'test-sales');
 assert.ok(A.signIn('demo-admin').ok);

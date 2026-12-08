@@ -46,6 +46,7 @@
   const heading=view.querySelector('.page-head'),nav=view.querySelector('.is-tabs');
   if(heading){
    const wrap=document.createElement('div');wrap.className='test-actions';
+   if(A.admin())wrap.append(action('Ersättningsvillkor',()=>P.partnerCompensation.editor(id)));
    if(A.admin()&&P.partnerSetup?.canEdit(id))wrap.append(action('Redigera partner',()=>{if(A.admin()&&P.role==='internal')P.partnerSetup.open(id);}));
    wrap.append(action('Förhandsvisa',()=>{if(A.internal()&&P.role==='internal'&&A.scope(id))P.partnerHub.openPreview(id);},true));
    heading.append(wrap);
