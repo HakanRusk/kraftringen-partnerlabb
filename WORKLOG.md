@@ -1,3 +1,19 @@
+# Konsekvent portalnavigation och exakt partnerförhandsvisning · 8 december 2026
+
+Bas: GitHub-main `d1449bb91f4f265ac611a2c80245d1c83e591a61` (publicerad v50).
+Håkans beställning: fast meny per inloggning, gemensamma grupper utan dubbla
+toppnivåval och samma vy i partnerförhandsvisningen som faktisk partnerinloggning.
+En gemensam navigationsbyggare ersätter sidberoende menyer. Kundkoppling ligger
+under Ordrar; Lo får översikt, bestånd, inflyttning och ärenden i samma arbetsyta.
+Förhandsvisning använder vald aktiv partneranvändare, inklusive tjänster och
+orderurval, med återgång till faktisk intern användare. Intern orderhandläggning
+har separat partnerkontext som överlever omladdning. Ingen lagrad affärsdata migreras.
+Ny DOM-svit jämför kompletta vyer mellan verklig demoinloggning och förhandsvisning.
+Ny Chromium-svit täcker 1440/390/320 px och omladdning; äldre funktionstester
+anpassas till nya ingångar och rätt intern roll för handläggning. Visuell lokal
+kontroll verifierade samlad fastighetsyta och partnerns inflyttningsformulär.
+CI- och publiceringskvittens dokumenteras när genomförda.
+
 # Installationsruta enligt Kundrummet · 8 december 2026
 
 Håkan beställde samma installationsupplägg som Rosenbergs Kundrummet.

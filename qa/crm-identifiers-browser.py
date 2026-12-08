@@ -23,6 +23,10 @@ async def main():
                 await page.evaluate('''() => {
                     const P=window.Portal;
                     const id=P.partnerSetup.saveProfile({name:'Fiktiv CRM-testpartner',salesAudiences:['business','consumer'],crmMode:'portal'}).id;
+                    const account=P.prototypeUsers.saveUser({name:'Fiktiv CRM-förvaltare',email:'crm@partner.example',role:'manager',partner:id,active:true});
+                    if(!account.ok)throw Error(account.message);
+                    const u=P.prototypeUsers.users().find(u=>u.partner===id);
+                    P.testServices.setRights(u.id,P.testServices.userLimits(u));
                     P.previewPartner(id); P.go('crm');
                 }''')
                 await page.locator('[data-crm-new]').first.click()

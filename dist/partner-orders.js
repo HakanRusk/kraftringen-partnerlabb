@@ -22,7 +22,7 @@
   const money = value => fmt(value) + ' kr';
   const date = value => dateOK(value) ? new Intl.DateTimeFormat('sv-SE',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value)) : '—';
   const sales = id => P.testServices?.has(id,'sales') ?? ['sales','field'].includes(P.getPartner(id)?.type);
-  const inScope = id => P.role === 'partner' && sales(P.partner) && id === P.partner && (!P.testServices||P.testServices.granted('sales')) && (!P.prototypeUsers || P.prototypeUsers.scope(id));
+  const inScope = id => (P.role === 'partner' || P.prototypeUsers?.internal() && P.selectedPartnerId === id) && sales(P.partner) && id === P.partner && (!P.testServices||P.testServices.granted('sales')) && (!P.prototypeUsers || P.prototypeUsers.scope(id));
   // Default to orders for ordinary partner links; only an explicit rollback opts out.
   let enabled = new URLSearchParams(location.search).get('proposal') !== 'legacy';
   try { if (!new URLSearchParams(location.search).has('proposal')) enabled = localStorage.getItem('partnerlabb.orders.enabled') !== 'false'; } catch {}
@@ -598,7 +598,7 @@
   document.addEventListener('click',ev=>{
     const b=ev.target.closest('[data-ow-send],[data-ow-view],[data-ow-partner],[data-ow-entry],[data-ow-login],[data-ow-legacy],[data-ow-customer],[data-ow-order],[data-ow-cancel],[data-ow-status],[data-ow-stage],[data-ow-edit],[data-ow-row],[data-ow-open],[data-ow-transition]');if(!b)return;
     if(b.hasAttribute('data-ow-view')){flowView=b.dataset.owView==='steps'?'steps':'waterfall';P.render();document.querySelector(`[data-ow-view="${flowView}"]`)?.focus();return;}
-    if(b.hasAttribute('data-ow-partner')){if(sales(b.dataset.owPartner)){enable(true);P.previewPartner(b.dataset.owPartner);}return;}
+    if(b.hasAttribute('data-ow-partner')){if(sales(b.dataset.owPartner)){enable(true);if(P.prototypeUsers?.internal())P.openPartnerWork(b.dataset.owPartner,'order-list');else P.previewPartner(b.dataset.owPartner);}return;}
     if(b.hasAttribute('data-ow-entry')||b.hasAttribute('data-ow-login'))return login();
     if(b.hasAttribute('data-ow-legacy')){enable(false);P.go('overview');P.toast('Tidigare vy återställd. Dina testordrar och kunder är kvar till nästa gång du provar förslaget.');return;}
     if(b.hasAttribute('data-ow-cancel'))return P.closeDialog();

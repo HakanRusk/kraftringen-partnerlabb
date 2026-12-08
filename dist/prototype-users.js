@@ -18,7 +18,18 @@
   const isCustomer=()=>current()?.role.startsWith('customer');
   let externalUserChange=false;
   let userId='';try{userId=sessionStorage.getItem(sessionKey)||'';}catch{}
-  const current=()=>externalUserChange?undefined:users().find(u=>u.id===userId&&u.active===true&&roles[u.role]&&(['admin','internal'].includes(u.role)||u.role.startsWith('customer')||P.getPartner(u.partner)));
+  const signedIn=()=>externalUserChange?undefined:users().find(u=>u.id===userId&&u.active===true&&roles[u.role]&&(['admin','internal'].includes(u.role)||u.role.startsWith('customer')||P.getPartner(u.partner)));
+  const previewKey='partnerlabb.preview-user.v1';
+  let previewUserId='';try{previewUserId=sessionStorage.getItem(previewKey)||'';}catch{}
+  const setPreview=id=>{previewUserId=id;try{if(id)sessionStorage.setItem(previewKey,id);else sessionStorage.removeItem(previewKey);}catch{}};
+  const actorInternal=()=>['admin','internal'].includes(signedIn()?.role);
+  const previewCandidates=id=>users().filter(u=>u.active&&u.partner===id&&['manager','seller'].includes(u.role));
+  const previewUser=()=>{
+    const candidates=previewCandidates(P.partner);
+    return candidates.find(u=>u.id===previewUserId)||candidates.find(u=>u.role==='manager')||candidates[0];
+  };
+  const current=()=>actorInternal()&&P.role==='partner'?previewUser():signedIn();
+  const isPreview=()=>actorInternal()&&P.role==='partner'&&!!previewUser();
   const internal=()=>['admin','internal'].includes(current()?.role);
   const admin=()=>current()?.role==='admin';
   const manageCustomerUsers=()=>current()?.role==='customer_admin';
@@ -68,10 +79,10 @@
     if(externalUserChange)return error('Användare har ändrats i en annan flik. Ladda om sidan innan du väljer konto.');
     const next=users().find(u=>u.id===id&&u.active);
     if(!next||!roles[next.role]||(['seller','manager'].includes(next.role)&&!P.getPartner(next.partner)))return error('Demokontot är inaktivt eller saknar partner.');
-    userId=id;selections.clear();try{sessionStorage.setItem(sessionKey,id);}catch{P.toast('Demoinloggningen gäller tills sidan laddas om.');}
+    userId=id;setPreview('');P.role=['admin','internal'].includes(next.role)?'internal':'partner';selections.clear();try{sessionStorage.setItem(sessionKey,id);}catch{P.toast('Demoinloggningen gäller tills sidan laddas om.');}
     P.closeDialog();P.orderWorkspace?.enable(true);P.role=internal()?'internal':'partner';P.partner=next.partner||P.partner;delete P.selectedPartnerId;P.go(isCustomer()?'customer-home':'overview');return {ok:true};
   }
-  function signOut(){userId='';selections.clear();try{sessionStorage.removeItem(sessionKey);}catch{}P.closeDialog();P.go('demo-login');}
+  function signOut(){userId='';setPreview('');selections.clear();try{sessionStorage.removeItem(sessionKey);}catch{}P.closeDialog();P.go('demo-login');}
   const partnerPages=new Set(['overview','sales-partner-overview','order-list','order-customers','products','product-facts','academy','academy-library','support']);
   function allowed(page){
     if(['demo-login','test-users','portal-contact'].includes(page))return true;
@@ -102,19 +113,33 @@
     // Non-sales partners retain their own existing workflows, never other partners' views.
     return current().role==='manager'&&(P.testServices?.granted('property') ?? P.getPartner(current().partner)?.type==='property')&&['property-partnership','property-default','property-overview','movein','property-registrations','property-intake','property-manual','property-import','property-results'].includes(page);
   }
-  function enforce(){if(!current()){if(!allowed(P.page))P.page='demo-login';return;}if(!internal()){P.role='partner';P.partner=current().partner;delete P.selectedPartnerId;}if(!allowed(P.page))P.page=isCustomer()?'customer-home':'overview';}
+  function enforce(){if(actorInternal()&&P.role==='partner'&&!previewUser()){P.role='internal';setPreview('');P.toast('Partnern saknar en aktiv testanvändare att förhandsvisa.');}if(!current()){if(!allowed(P.page))P.page='demo-login';return;}if(!internal()){P.role='partner';P.partner=current().partner;delete P.selectedPartnerId;}if(!allowed(P.page))P.page=isCustomer()?'customer-home':'overview';}
   const originalGo=P.go,originalRender=P.render,originalPreview=P.previewPartner,originalReturn=P.returnInternal;
   P.go=P.navigate=(page,options)=>{enforce();return originalGo(allowed(page)?page:!current()?'demo-login':isCustomer()?'customer-home':'overview',options);};
   P.render=()=>{enforce();originalRender();decorate();};
-  P.previewPartner=id=>{if(scope(id))originalPreview(id);};
-  P.returnInternal=()=>{if(internal())originalReturn();};
+  P.previewPartner=id=>{
+    if(actorInternal()){
+      if(!previewCandidates(id).length){P.toast('Partnern saknar en aktiv testanvändare att förhandsvisa.');return;}
+      if(id!==P.partner)setPreview('');
+      selections.clear();originalPreview(id);
+    }else if(scope(id))originalPreview(id);
+  };
+  function selectPreview(id){
+    if(!actorInternal()||!previewCandidates(P.partner).some(u=>u.id===id))return false;
+    setPreview(id);selections.clear();P.go('overview');return true;
+  }
+  P.openPartnerWork=(id,route)=>{
+    if(!actorInternal()||isPreview()||!P.getPartner(id))return;
+    P.partner=id;P.selectedPartnerId=id;P.go(route);
+  };
+  P.returnInternal=()=>{if(actorInternal()){setPreview('');P.role='internal';originalReturn();}};
   const oldReset=P.resetScope;P.resetScope=(...args)=>admin()?oldReset(...args):Promise.resolve(false);
   const oldSetupOpen=P.partnerSetup.open;P.partnerSetup.open=(...args)=>{if(admin())oldSetupOpen(...args);else P.toast('Endast administratören får ändra partners.');};
   function decorate(){
     const u=current();document.body.classList.toggle('pu-logged-out',!u);
-    document.querySelector('.role-picker').hidden=!internal();
+    document.querySelector('.role-picker').hidden=!actorInternal();
     document.querySelectorAll('[data-ow-legacy],[data-ow-entry],[data-ow-login]').forEach(n=>n.hidden=true);
-    document.querySelector('#return-internal').hidden=!internal()||P.role==='internal';
+    document.querySelector('#return-internal').hidden=!isPreview();
     document.querySelectorAll('.profile strong,.sidebar-user strong').forEach(n=>n.textContent=u?.name||'Välkommen');
     document.querySelector('#profile-role').textContent=u?roles[u.role]:'Lokal prototyp';
     document.querySelector('#sidebar-view-label').textContent=u?roles[u.role]:'Inte demoinloggad';
@@ -191,7 +216,7 @@
   }
   function results(rows){const f=P.orderWorkspace.reportPeriod(),s=salesStats(rows,f),max=Math.max(1,...s.points.map(p=>p.count));const x=i=>30+i*(640/Math.max(1,s.points.length-1)),y=n=>150-n/max*115;return `<section class="card pu-results"><span class="eyebrow">${current()?.role==='seller'?'MIN FÖRSÄLJNING':'PARTNERNS FÖRSÄLJNING'}</span><div class="pu-result-head"><div><h2>Tecknade avtal</h2></div></div><div><strong class="pu-total">${s.count}</strong><span> bindande avtal under perioden</span></div><p>Period: ${f.multi?.[f.mode]?.length?e(P.periodSet.summary(f.mode,f.multi[f.mode])):f.mode==='month'?e(P.orderWorkspace.monthLabel(f.day.slice(0,4),f.months?.length?f.months:[f.day.slice(5,7)])):s.range.join(' – ')} · Räknat på dagen avtalet blev bindande. Samma periodurval gäller orderflödet och orderlistan.</p>${(f.multi?.[f.mode]?.length>1||f.mode==='month'&&f.months?.length>1)?'<p>Kurvan visar en punkt per vald period. Ej valda perioder ingår inte.</p>':''}<svg viewBox="0 0 700 200" role="img" aria-label="Antal bindande avtal över vald period. Exakta tal finns i tabellen nedan."><path d="M30 25V150H680" fill="none" stroke="var(--kf-navy-20)"/><text x="4" y="40">${max}</text><text x="12" y="155">0</text><polyline points="${s.points.map((p,i)=>`${x(i)},${y(p.count)}`).join(' ')}" fill="none" stroke="var(--kf-navy)" stroke-width="3"/>${s.points.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.count)}" r="4" fill="var(--kf-orange)"><title>${p.key}: ${p.count} avtal</title></circle>`).join('')}<text x="30" y="183">${s.points[0]?.key||''}</text><text x="670" y="183" text-anchor="end">${s.points.length>1?s.points.at(-1).key:''}</text></svg>${s.count?'':'<p>Inga bindande avtal med känt datum i valt urval. Face2face har exempelutfall juli–oktober 2026.</p>'}${s.unknown?`<p>${s.unknown} bindande avtal saknar bindandedatum och kan inte placeras i kurvan.</p>`:''}<details><summary>Så räknas resultatet och exakta tal</summary><p>Varje order räknas en gång på sitt första sparade bindandedatum, även om avtalet senare avslutas. Saknade datum gissas inte. Resultatet följer nuvarande ansvarig säljare; en omfördelning flyttar därför också försäljningsresultatet. Partnerns totala provision ändras inte av säljarurvalet.</p><div class="table-wrap"><table><thead><tr><th>Datum / månad</th><th>Bindande avtal</th></tr></thead><tbody>${s.points.map(p=>`<tr><td>${p.key}</td><td>${p.count}</td></tr>`).join('')}</tbody></table></div></details></section>`;}
   function assignment(row){if(!canManage()||!canRead(row))return;P.openDialog('Omfördela order',`<form id="pu-assign" class="ow-form"><p>${e(row.id)} · Nuvarande ansvarig: ${e(ownerName(row))}. Orderns resultat följer den nya ansvariga säljaren. Status och provisionsunderlag bevaras.</p><label class="ow-field">Ny ansvarig<select name="sellerId" required><option value="">Välj säljare</option>${choices(staff(row.partner).filter(u=>u.active).map(u=>[u.id,u.name]),owner(row))}</select></label><label class="ow-field">Orsak<textarea name="reason" required maxlength="500"></textarea></label><p role="alert" tabindex="-1"></p><button class="btn btn-primary">Spara tilldelning</button></form>`,()=>{const form=document.querySelector('#pu-assign');form.onsubmit=ev=>{ev.preventDefault();const result=P.orderWorkspace.assignOrder(row.id,form.elements.sellerId.value,form.elements.reason.value);if(!result.ok){form.querySelector('[role="alert"]').textContent=result.message;return;}P.closeDialog();P.render();P.toast('Ordern har omfördelats och ändringen loggats.');};});}
-  P.prototypeUsers={current,users,roles,admin,internal,canManage,commission,scope,owner,ownerName,canRead,selected,staff,saveUser,signIn,signOut,allowed,results,salesStats,bindingDate,sellerFilter,login:signOut,assignment};
+  P.prototypeUsers={signedIn,isPreview,selectPreview,previewCandidates,current,users,roles,admin,internal,canManage,commission,scope,owner,ownerName,canRead,selected,staff,saveUser,signIn,signOut,allowed,results,salesStats,bindingDate,sellerFilter,login:signOut,assignment};
   P.register('demo-login',{render:loginView});P.register('test-users',{render:testUsersView});P.register('portal-contact',{render:contactView});P.register('user-admin',{render:()=>admin()||manageCustomerUsers()?adminView()+enquiriesView():''});
   document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pu-login],[data-pu-new],[data-pu-edit],[data-pu-partner],[data-pu-assign],[data-pu-all],[data-pu-reload]');if(!b)return;if(b.hasAttribute('data-pu-reload')){location.reload();return;}if(b.hasAttribute('data-pu-login')){const r=signIn(b.dataset.puLogin);if(!r.ok)P.toast(r.message);}if(b.hasAttribute('data-pu-new'))editUser();if(b.hasAttribute('data-pu-edit'))editUser(b.dataset.puEdit);if(b.hasAttribute('data-pu-partner')&&admin()){P.returnInternal();P.partnerSetup.open();}if(b.hasAttribute('data-pu-all')){selections.delete(P.partner);P.render();document.querySelector('[data-pu-all]')?.focus();}if(b.hasAttribute('data-pu-assign')){const row=P.orderWorkspace.orders().find(r=>r.id===b.dataset.puAssign);if(row)assignment(row);}});
   document.addEventListener('change',ev=>{const el=ev.target;if(el.matches('[data-pu-month]')){const f=resultPeriod(),m=el.dataset.puMonth,selected=f.months?.length?f.months:[f.day.slice(5,7)];if(!el.checked&&selected.length===1){el.checked=true;P.toast('Välj minst en månad.');return;}f.months=el.checked?[...new Set([...selected,m])].sort():selected.filter(v=>v!==m);f.day=f.day.slice(0,4)+'-'+f.months[0]+'-01';P.render();document.querySelector('[data-month-picker="pu"]').open=true;document.querySelector(`[data-pu-month="${m}"]`)?.focus();return;}if(el.matches('[data-pu-year]')){if(!/^(20\d{2}|2100)$/.test(el.value))return;const f=resultPeriod();f.day=el.value+'-'+f.day.slice(5,7)+'-01';P.render();document.querySelector('[data-pu-year]')?.focus();return;}if(el.matches('[data-pu-seller]')){selections.set(P.partner,[...document.querySelectorAll('[data-pu-seller]:checked')].map(n=>n.dataset.puSeller));const id=el.dataset.puSeller;P.render();[...document.querySelectorAll('[data-pu-seller]')].find(n=>n.dataset.puSeller===id)?.focus();}if(el.matches('[data-pu-period]')){const value=el.dataset.puPeriod==='day'?periodDay(el.value,resultPeriod().mode):el.value;if(el.dataset.puPeriod==='day'&&!dateOK(value))return;resultPeriod()[el.dataset.puPeriod]=value;if(el.dataset.puPeriod==='day')resultPeriod().months=[];P.render();document.querySelector(`[data-pu-period="${el.dataset.puPeriod}"]`)?.focus();}});

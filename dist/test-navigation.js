@@ -66,11 +66,13 @@
 
  const inPartner=()=>P.role==='partner'&&P.partnerHub?.active();
  const adminRoutes=['product-access','price-admin','commission-models','legacy-commission-studio','user-admin','commerce-demo','settings'];
- const propertyRoutes=['estate-home','estate-register','estate-portfolio','estate-cases','property-intake','property-manual','property-import','property-registrations','movein','property-default','property-partnership'];
+ const propertyRoutes=['estate-home','estate-register','estate-portfolio','estate-cases','property-intake','property-manual','property-import','property-registrations','movein','property-default','property-partnership','movein-contracts'];
  const results=['order-commission','legacy-order-commission','shared-commission','property-results','partner-results','kickback','channel-economics','internal-analysis'];
  const learning=['academy','academy-library','product-facts'];
  const activeFor=(current)=>{
-  if(propertyRoutes.includes(current))return 'estate-home';
+  if(current==='property-partnership')return 'partner-hub-agreement';
+  if(['order-list','order-customers','commerce-links'].includes(current))return 'order-list';
+  if(propertyRoutes.includes(current))return estate()&&!sales()?'overview':E.right('stock')?'estate-home':'movein-contracts';
   if(results.includes(current))return 'partner-hub-results';
   if(learning.includes(current))return 'academy';
   if(['test-kundrum','crm','crm-customers','crm-pipeline','crm-activities','order-customers','products','test-sales','commerce-links'].includes(current))return 'test-sales';
@@ -81,7 +83,7 @@
   nav.innerHTML=links.filter(([id])=>A.allowed(id)).map(row=>navButton(row,active===row[0])).join('');
  }
  const partnerSales=[['test-sales','Säljyta','briefcase'],['order-list','Ordrar','file'],['academy','Utbildning','graduation']];
- const propertyNav=()=>['estate-home','Fastighetsbestånd','home'];
+ const propertyNav=()=>['estate-home','Fastigheter & inflyttning','home'];
  const saleTabs=()=>[['test-sales','Säljyta'],...(hasCRM()?[['crm','Kunddialoger']]:[]),['order-customers','Kunder'],['test-kundrum','Kundrum'],['products','Produkter']];
  const academyTabs=[['academy','Program'],['academy-library','Filmer & material'],['product-facts','Produktfakta']];
  const adminTabs=[['product-access','Produkter'],['price-admin','Prislistor'],['commission-models','Provisionsmodeller'],['user-admin','Användare'],['commerce-demo','Testdata'],['settings','Inställningar']];
@@ -91,35 +93,54 @@
   oldRender();
   const nav=document.querySelector('#nav'),view=document.querySelector('#view');if(!nav||!view||!A.current())return;
   if(inPartner()){
-   const items=[['overview','Översikt','home'],...(sales()?partnerSales.slice(0,2):[]),...(E.right('move')?[['movein-contracts','Inflyttningsservice','file']]:[]),...(E.right('stock')?[propertyNav()]:[]),...(E.right('results')?[['partner-hub-results',sales()?'Resultat & ersättning':'Uppföljning & bonus','chart']]:[]),...(E.right('learn')?[partnerSales[2]]:[]),...(E.granted('employee')?[['employee-overview','Personalavtal','users']]:[]),['support','Stöd & ärenden','headphones'],['partner-hub-agreement','Samarbete','briefcase']];
-   const active=P.page==='property-intake'&&!P.estatePortfolio.enabled(P.partner)?'property-intake':activeFor(P.page);
+   const items=[['overview','Översikt','home'],...(sales()?partnerSales.slice(0,2):[]),...(estate()&&sales()?[E.right('stock')?propertyNav():['movein-contracts','Fastigheter & inflyttning','home']]:[]),...(E.right('results')?[['partner-hub-results','Resultat & ersättning','chart']]:[]),...(E.right('learn')?[partnerSales[2]]:[]),...(E.granted('employee')?[['employee-overview','Personalavtal','users']]:[]),['support','Stöd & ärenden','headphones'],['partner-hub-agreement','Samarbete','briefcase']];
+   const active=activeFor(P.page);
    setNav(nav,items,active);
+   // One owner of workspace navigation; legacy modules may have added their own tabs.
+   view.querySelectorAll('.hub-tabs').forEach(n=>n.remove());
+   if(estate()&&(P.page==='overview'||propertyRoutes.includes(P.page))){
+    const tabs=[['overview','Översikt'],...(E.right('stock')?[['estate-home','Fastighetsbestånd']]:[]),...(E.right('move')?[['movein-contracts','Inflyttningsservice'],['estate-cases','Ärenden']]:[])];
+    view.insertAdjacentHTML('afterbegin',stashNav(tabs,'Fastigheter & inflyttning'));
+   }
+   if(active==='order-list')view.insertAdjacentHTML('afterbegin',stashNav([['order-list','Ordrar'],['order-customers','Kunder'],['products','Produkter'],['commerce-links','Kundkoppling']],'Ordrar'));
+   if(active==='partner-hub-results')view.insertAdjacentHTML('afterbegin',stashNav([['shared-commission','Gemensam ersättning'],['order-commission','Försäljningsersättning'],['property-results','Fastighetsersättning']],'Resultat & ersättning'));
    if(active==='test-sales'||active==='academy'){
     view.querySelector(':scope > .hub-tabs')?.remove();
     if(active==='test-sales'&&P.page!=='test-sales')view.insertAdjacentHTML('afterbegin',stashNav(saleTabs(),'Försäljning'));
     if(active==='academy')view.insertAdjacentHTML('afterbegin',stashNav(academyTabs,'Utbildning'));
    }
-   if(A.internal())document.querySelector('#profile-role').textContent='Förhandsvisning · '+P.getPartner().name;
    if(P.page==='test-sales'||P.page==='test-kundrum')document.querySelector('#current-page').textContent=P.page==='test-sales'?'Säljyta':'Säljyta / Kundrum';
    if(active==='academy')document.querySelector('#current-page').textContent='Utbildning';
   } else if(A.internal()&&P.role==='internal'){
-   if(!A.admin()&&adminRoutes.includes(P.page))return;
-   nav.insertAdjacentHTML('beforeend',navButton(['movein-contracts','Inflyttningsavtal','file'],P.page==='movein-contracts'));
-   const existing=[...nav.querySelectorAll('[data-go]')];
-   if(A.admin()&&existing.some(b=>adminRoutes.includes(b.dataset.go))){
-    const route=adminRoutes.includes(P.page)?P.page:'price-admin';
-    for(const node of existing.filter(b=>adminRoutes.includes(b.dataset.go)))node.remove();
-    nav.insertAdjacentHTML('beforeend',navButton([route,'Administration','settings'],adminRoutes.includes(P.page)));
-    if(adminRoutes.includes(P.page)){
-     view.insertAdjacentHTML('afterbegin',stashNav(adminTabs,'Administration'));
-     if(P.page==='price-admin'||P.page==='commission-models'){
-      const h=view.querySelector('h1');if(h)h.textContent=P.page==='price-admin'?'Prislistor':'Provisionsmodeller';
-      const bits=view.querySelectorAll('.co-page > header > .eyebrow,.co-page > header > p');bits.forEach(el=>{el.hidden=true;});
-      document.querySelector('#current-page').textContent='Administration / '+(h?.textContent||'');
-     }
-    }
-   }
-   if(learning.includes(P.page))view.insertAdjacentHTML('afterbegin',stashNav(academyTabs,'Utbildning'));
+   const orders=['internal-orders','order-list','order-customers','commerce-links','partner-sales','products'];
+   const finances=['partner-results','kickback','channel-economics','partner-insights',...results];
+   const properties=['movein-cases','movein-contracts'];
+   const partners=['partners','partner-detail','journey','employee-channel','property-partnership'];
+   const support=['support','customer-cases'];
+   const active=orders.includes(P.page)?'internal-orders':finances.includes(P.page)?'partner-results':properties.includes(P.page)?'movein-contracts':partners.includes(P.page)?'partners':adminRoutes.includes(P.page)?'price-admin':learning.includes(P.page)?'academy':support.includes(P.page)?'support':P.page;
+   setNav(nav,[['overview','Översikt','home'],['internal-orders','Ordrar','file'],['movein-contracts','Fastigheter & inflyttning','home'],['partner-results','Resultat & ersättning','chart'],['academy','Utbildning','graduation'],['support','Stöd & ärenden','headphones'],['partners',A.admin()?'Partner- & tjänsteadministration':'Partners & tjänster','users'],...(A.admin()?[['price-admin','Administration','settings']]:[])],active);
+   const tabs=active==='internal-orders'?[['internal-orders','Ordrar'],['commerce-links','Kunder & orderkoppling']]:active==='partner-results'?[['partner-results','Försäljningsanalys'],['kickback','Provision & fakturaunderlag'],['channel-economics','Kanalekonomi & prognos']]:active==='movein-contracts'?[['movein-contracts','Inflyttningsservice'],['movein-cases','Serviceärenden']]:active==='support'?[['support','Stöd & ärenden'],['customer-cases','Kundärenden']]:active==='price-admin'?adminTabs:active==='academy'?academyTabs:[];
+   if(tabs.length){view.querySelectorAll(':scope > .hub-tabs').forEach(n=>n.remove());view.insertAdjacentHTML('afterbegin',stashNav(tabs,nav.querySelector('[aria-current="page"]')?.textContent||'Arbetsyta'));}
+  }
+  if(A.current().role.startsWith('customer'))setNav(nav,[['customer-home','Översikt','home'],['customer-contracts','Avtal & tjänster','file'],['customer-catalog','Beställ','briefcase'],['customer-cases','Stöd & ärenden','headphones'],...(A.current().role==='customer_admin'?[['user-admin','Administration','settings']]:[])],P.page);
+  const selected=nav.querySelector('[aria-current="page"]');
+  const heading=view.querySelector('h1')?.textContent;
+  if(selected&&heading)document.querySelector('#current-page').textContent=selected.textContent.trim()===heading?heading:selected.textContent.trim()+' / '+heading;
+  const picker=document.querySelector('.role-picker');
+  let demoControls=document.querySelector('#portal-demo-controls');
+  if(!demoControls){demoControls=document.createElement('div');demoControls.id='portal-demo-controls';demoControls.className='portal-demo-controls';document.querySelector('.demo-banner').after(demoControls);demoControls.append(picker);}
+  demoControls.hidden=picker.hidden;
+  let control=document.querySelector('#preview-user');
+  if(!control){
+   const label=document.createElement('label');label.htmlFor='preview-user';label.id='preview-user-label';label.textContent='Visa som';
+   control=document.createElement('select');control.id='preview-user';control.setAttribute('aria-label','Förhandsvisa partneranvändare');
+   control.onchange=()=>A.selectPreview(control.value);picker.append(label,control);
+  }
+  control.hidden=!A.isPreview();document.querySelector('#preview-user-label').hidden=!A.isPreview();
+  if(A.isPreview()){
+   control.innerHTML=A.previewCandidates(P.partner).map(u=>`<option value="${e(u.id)}" ${u.id===A.current().id?'selected':''}>${e(u.name)} · ${e(A.roles[u.role])}</option>`).join('');
+   document.querySelector('#return-internal').textContent='Avsluta förhandsvisning';
+
   }
  };
  document.addEventListener('click',ev=>{

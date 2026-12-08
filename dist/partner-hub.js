@@ -2,8 +2,7 @@
   'use strict';
   const P = window.Portal, A = P.prototypeUsers;
   if (!A) return;
-  let previewPartner;
-  const active = () => P.role === 'partner' && (['manager','seller'].includes(A.current()?.role) || A.internal() && previewPartner===P.partner);
+  const active = () => P.role === 'partner' && ['manager','seller'].includes(A.current()?.role);
   const main = [
     ['overview','Översikt','home'],
     ['partner-hub-services','Tjänster','layers'],
@@ -147,7 +146,6 @@
   P.render=()=>{
     P.page=destination(P.page);
     previous();
-    if(P.role==='internal')previewPartner=undefined;
     if(!active())return;
     const current=P.page==='order-list'?section==='partner-hub-results'?section:'partner-hub-services':group(P.page);
     document.querySelector('#nav').innerHTML=main.map(([id,title,icon])=>'<button class="nav-button '+(id===current?'active':'')+'" data-go="'+id+'" aria-current="'+(id===current?'page':'false')+'">'+P.icon(icon)+'<span>'+title+'</span></button>').join('');
@@ -157,5 +155,5 @@
     document.querySelector('#current-page').textContent=heading===sectionTitle?sectionTitle:sectionTitle+' / '+heading;
   };
   document.addEventListener('click',ev=>{if(active()&&['overview','partner-hub-home','test-sales'].includes(P.page)&&ev.target.closest('[data-ow-status],[data-ow-stage]'))P.go('order-list');});
-  P.partnerHub={active,salesDashboard:()=>home(true),openPreview(id){previewPartner=id;P.previewPartner(id);P.go(P.userTest&&sales().length&&property()?'overview':'partner-hub-services');}};
+  P.partnerHub={active,salesDashboard:()=>home(true),openPreview(id){P.previewPartner(id);if(active())P.go('overview');}};
 })();

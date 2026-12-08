@@ -130,7 +130,7 @@ test('partner month selections preserve scope and include every month in the int
 });
 test('ordinary Kraftringen account handles orders but cannot administer partners/users',()=>{
  sign('demo-internal');P.go('partners');assert.equal(P.page,'partners');assert.equal(P.partnerSetup.saveProfile({name:'Fiktiv spärrad',salesAudiences:['consumer']}).ok,false);assert.equal(A.saveUser({}).ok,false);
- P.go('user-admin');assert.notEqual(P.page,'user-admin');P.previewPartner('vast');assert.equal(O.orders().length,111);const registered=O.orders().find(r=>r.status==='registered');assert.equal(O.setStatus(registered.id,'approved').ok,true);
+ P.go('user-admin');assert.notEqual(P.page,'user-admin');P.openPartnerWork('vast','order-list');assert.equal(O.orders().length,111);const registered=O.orders().find(r=>r.status==='registered');assert.equal(O.setStatus(registered.id,'approved').ok,true);
 });
 let newUser;
 test('admin CRUD validates identities, last admin, active flags, retained ownership and rollback on save failure',()=>{

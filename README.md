@@ -11,6 +11,21 @@ Privat Sites-inloggning gäller; källkoden är publik.
 Verifierad publiceringsstatus och kvarstående kontroller finns i WORKLOG.md
 och GITHUB-STATUS.md. Utvecklingsagent och schemaläggning aktiveras separat.
 
+## Konsekvent navigation och partnerförhandsvisning
+
+Vänstermenyn är fast för den inloggade användarens tjänster och rättigheter.
+Undersidor ligger som flikar inom samma arbetsyta. Kraftringens vy samlar
+kundkoppling under **Ordrar** och har extra partner-, tjänste- och administration.
+För Lo ligger översikt, bestånd, inflyttning och ärenden i samma fastighetsyta.
+
+Kim/Robin kan välja **Demovy → Partner · förhandsvisning**, organisation och
+**Visa som** för en aktiv partneranvändare. Innehåll, orderurval och kontroller
+följer exakt den användarens lokala demorättigheter. Valet bevaras vid omladdning.
+**Avsluta förhandsvisning** återgår till intern vy. Intern orderhandläggning
+behåller internmenyn även när en viss partners order öppnas. Saknas en aktiv
+partneranvändare måste ett demokonto först skapas och få tjänster tilldelade.
+Detta är fortsatt lokal prototypinloggning, inte serverbaserad behörighet.
+
 ## Gemensamma kunder, priser och provision
 
 Administratören kan öppna **Testdata & affärsdatum → Installera testpaket

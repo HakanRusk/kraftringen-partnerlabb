@@ -16,11 +16,11 @@ d.dispatchEvent(new w.Event('DOMContentLoaded'));
 const P=w.Portal, click=selector=>{const button=d.querySelector(selector);assert.ok(button,selector);button.click()};
 function menu(){return Array.from(d.querySelectorAll('#nav button'),b=>b.textContent.trim())}
 P.prototypeUsers.signIn('demo-vast-seller-1');assert.ok(menu().includes('Säljyta'));assert.ok(!menu().includes('Fastighetsbestånd')); click('#nav [data-go="test-sales"]');assert.equal(P.page,'test-sales');
-P.prototypeUsers.signIn('demo-syd-manager');assert.ok(menu().includes('Säljyta'));assert.ok(menu().includes('Fastighetsbestånd'));
+P.prototypeUsers.signIn('demo-syd-manager');assert.ok(menu().includes('Säljyta'));assert.ok(menu().includes('Fastigheter & inflyttning'));
 click('#nav [data-go="estate-home"]');assert.equal(P.page,'estate-home');assert.equal(P.prototypeUsers.current().id,'demo-syd-manager');
 click('#nav [data-go="test-sales"]');assert.equal(P.page,'test-sales');assert.equal(P.prototypeUsers.current().id,'demo-syd-manager');
 P.prototypeUsers.signIn('demo-vast-manager');click('#nav [data-go="partner-hub-results"]');assert.equal(P.page,'order-commission');assert.ok(d.querySelector('.oc-monthly-table'));click('#nav [data-go="academy"]');assert.equal(P.page,'academy');assert.ok(d.querySelector('#view [data-go="academy-library"]'));
-P.prototypeUsers.signIn('demo-estate-manager');assert.ok(menu().includes('Fastighetsbestånd'));assert.ok(!menu().includes('Säljyta'));click('#nav [data-go="partner-hub-results"]');assert.equal(P.page,'property-results');
+P.prototypeUsers.signIn('demo-estate-manager');assert.ok(menu().includes('Översikt'));assert.ok(!menu().includes('Fastighetsbestånd'));assert.ok(!menu().includes('Säljyta'));click('#nav [data-go="partner-hub-results"]');assert.equal(P.page,'property-results');
 P.go('estate-home');assert.ok(d.querySelector('[data-unit-search]'));click('[data-estate-unit="a1"]');
 assert.equal(P.page,'estate-portfolio');
 const form=d.querySelector('#estate-change');
@@ -40,8 +40,8 @@ const search=d.querySelector('[data-unit-search]');search.value='Parkvägen';sea
 assert.equal(d.querySelectorAll('[data-unit-address]:not([hidden])').length,1);
 P.prototypeUsers.signIn('demo-admin');P.go('partners');
 click('[data-is-partner="estate1"]');click('[data-is-tab="services"]');click('[data-is-preview-services="estate1"]');
-assert.equal(P.page,'estate-home');
-assert.ok(d.querySelector('[data-unit-search]'));
+assert.equal(P.page,'overview');
+click('#view [data-go="estate-home"]');assert.ok(d.querySelector('[data-unit-search]'));
 P.prototypeUsers.signIn('demo-admin');
 assert.equal(P.commerce.installDemo().ok,true);
 P.prototypeUsers.signIn('demo-vast-manager');P.go('partner-hub-services');
