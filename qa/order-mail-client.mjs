@@ -24,5 +24,5 @@ w.fetch=async(url,init)=>{assert.equal(init.body,first);return {ok:true,json:asy
 assert.equal((await O.sendMail(r.id)).ok,true);
 const sent=O.orders().find(x=>x.id===r.id);assert.equal(sent.status,'sent');assert.equal(sent.registeredAt,'');assert.equal(O.reached(sent,'registered'),false);assert.equal(O.flowSummary([sent]).unknown.length,0);assert.equal(O.flowSummary([sent]).sent,1);assert.equal(O.matchesFlow(sent,'sent-history'),true);
 assert.equal(O.setStatus(r.id,'registered','complete-demo-receipt').ok,false);
-A.signIn('demo-internal');P.previewPartner('vast');assert.equal(O.setStatus(r.id,'registered').ok,false);assert.equal(O.setStatus(r.id,'registered','complete-demo-receipt').ok,true);assert.ok(O.orders().find(x=>x.id===r.id).registeredAt);assert.equal(O.matchesFlow(O.orders().find(x=>x.id===r.id),'sent-history'),true);
+A.signIn('demo-internal');P.openPartnerWork('vast','order-list');assert.equal(O.setStatus(r.id,'registered').ok,false);assert.equal(O.setStatus(r.id,'registered','complete-demo-receipt').ok,true);assert.ok(O.orders().find(x=>x.id===r.id).registeredAt);assert.equal(O.matchesFlow(O.orders().find(x=>x.id===r.id),'sent-history'),true);
 dom.window.close();console.log('PASS persisted attempts, no send on save failure, same retry payload, sent/registration separation and role-gated demo receipt');

@@ -22,7 +22,7 @@
   const money = value => fmt(value) + ' kr';
   const date = value => dateOK(value) ? new Intl.DateTimeFormat('sv-SE',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value)) : '—';
   const sales = id => P.testServices?.has(id,'sales') ?? ['sales','field'].includes(P.getPartner(id)?.type);
-  const inScope = id => P.role === 'partner' && sales(P.partner) && id === P.partner && (!P.testServices||P.testServices.granted('sales')) && (!P.prototypeUsers || P.prototypeUsers.scope(id));
+  const inScope = id => (P.role === 'partner' || P.prototypeUsers?.internal() && P.selectedPartnerId === id) && sales(P.partner) && id === P.partner && (!P.testServices||P.testServices.granted('sales')) && (!P.prototypeUsers || P.prototypeUsers.scope(id));
   // Default to orders for ordinary partner links; only an explicit rollback opts out.
   let enabled = new URLSearchParams(location.search).get('proposal') !== 'legacy';
   try { if (!new URLSearchParams(location.search).has('proposal')) enabled = localStorage.getItem('partnerlabb.orders.enabled') !== 'false'; } catch {}
@@ -414,7 +414,7 @@
         form.querySelector('[data-ow-create-inline]').onclick=()=>{capture(form);customerDialog(undefined,id=>{draft.customerId=id;draft.customerType=customers().find(c=>c.id===id).type;draft.category=draft.customerType==='private'?'consumer':'business';if(!allowedProducts(draft.category).includes(draft.product))draft.product=allowedProducts(draft.category)[0]||'';draw();},draw);const type=document.querySelector('#ow-customer-form [name="type"]');type.value=draft.customerType;type.onchange();};
         form.querySelector('[data-ow-add]').onclick=()=>{capture(form);draft.facilities.push({installationId:'',annualKwh:'',area:'SE4',network:'',profile:Array(12).fill('')});draw();document.querySelectorAll('[data-facility]')[draft.facilities.length-1]?.querySelector('input')?.focus();};
         form.querySelectorAll('[data-ow-remove]').forEach(button=>button.onclick=()=>{capture(form);draft.facilities.splice(Number(button.dataset.owRemove),1);draw();document.querySelector('[data-ow-add]').focus();});
-        form.onsubmit=ev=>{ev.preventDefault();capture(form);const result=saveOrder(draft,existing?.id,ev.submitter?.value==='register');if(!result.ok)return showError(form,result.message);P.closeDialog();P.go('overview');P.toast(correcting?'Ordern rättad lokalt; ändringen är loggad.':ev.submitter?.value==='register'?'Exempelordern registrerad lokalt. Inget avtal har skickats.':'Utkastet sparat lokalt.');};
+        form.onsubmit=ev=>{ev.preventDefault();capture(form);const result=saveOrder(draft,existing?.id,ev.submitter?.value==='register');if(!result.ok)return showError(form,result.message);P.closeDialog();P.go('order-list');P.toast(correcting?'Ordern rättad lokalt; ändringen är loggad.':ev.submitter?.value==='register'?'Exempelordern registrerad lokalt. Inget avtal har skickats.':'Utkastet sparat lokalt.');};
       });
     }
     draw();
@@ -598,7 +598,7 @@
   document.addEventListener('click',ev=>{
     const b=ev.target.closest('[data-ow-send],[data-ow-view],[data-ow-partner],[data-ow-entry],[data-ow-login],[data-ow-legacy],[data-ow-customer],[data-ow-order],[data-ow-cancel],[data-ow-status],[data-ow-stage],[data-ow-edit],[data-ow-row],[data-ow-open],[data-ow-transition]');if(!b)return;
     if(b.hasAttribute('data-ow-view')){flowView=b.dataset.owView==='steps'?'steps':'waterfall';P.render();document.querySelector(`[data-ow-view="${flowView}"]`)?.focus();return;}
-    if(b.hasAttribute('data-ow-partner')){if(sales(b.dataset.owPartner)){enable(true);P.previewPartner(b.dataset.owPartner);}return;}
+    if(b.hasAttribute('data-ow-partner')){if(sales(b.dataset.owPartner)){enable(true);if(P.prototypeUsers?.internal())P.openPartnerWork(b.dataset.owPartner,'order-list');else P.previewPartner(b.dataset.owPartner);}return;}
     if(b.hasAttribute('data-ow-entry')||b.hasAttribute('data-ow-login'))return login();
     if(b.hasAttribute('data-ow-legacy')){enable(false);P.go('overview');P.toast('Tidigare vy återställd. Dina testordrar och kunder är kvar till nästa gång du provar förslaget.');return;}
     if(b.hasAttribute('data-ow-cancel'))return P.closeDialog();

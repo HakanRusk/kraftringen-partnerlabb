@@ -2,8 +2,7 @@
   'use strict';
   const P = window.Portal, A = P.prototypeUsers;
   if (!A) return;
-  let previewPartner;
-  const active = () => P.role === 'partner' && (['manager','seller'].includes(A.current()?.role) || A.internal() && previewPartner===P.partner);
+  const active = () => P.role === 'partner' && ['manager','seller'].includes(A.current()?.role);
   const main = [
     ['overview','Översikt','home'],
     ['partner-hub-services','Tjänster','layers'],
@@ -74,6 +73,7 @@
       content+=panel('Fastighetsersättning',dashboardTable(['Månad','Nya aktiveringar','Kr per avtal','Beräknad ersättning'],months.map(m=>{const c=P.propertyCommission.calculate(P.partner,m);return [P.e(m),c.activated??'Underlag saknas',c.rate===null?'Underlag saknas':P.face2faceCommission.money(c.rate),c.amount===null?'Underlag saknas':P.face2faceCommission.money(c.amount)];}))+link('property-results','Visa beräkning och Excel'));
     }
     if(content){sections+=serviceSection('compensation','Ersättning','Samlad rapport enligt partnerns tilldelade ersättningsmodell. Excel och beräkningsvillkor visas direkt.',link('partner-hub-results','Alla ersättningsunderlag'),content);content='';}
+    if(!salesOnly&&P.testServices?.granted('employee'))sections+=serviceSection('employee','Personalavtal','Partnerns erbjudande och aktuella underlag.',link('employee-overview','Visa personalavtal'),'<p>Underlag saknas tills erbjudandet har konfigurerats.</p>');
     if(!salesOnly&&A.allowed('support')){
       const requests=(Array.isArray(P.state.support)?P.state.support:[]).filter(r=>r.partner===P.partner).slice().sort((a,b)=>String(b.created).localeCompare(String(a.created)));
       sections+=serviceSection('support','Ärenden & kontakt','Lokala testförfrågningar. Inga meddelanden skickas till Kraftringen.',link('support','Nytt ärende'),panel('Senaste förfrågningar',requests.length?dashboardTable(['Ärende','Område','Skapat','Status'],requests.slice(0,5).map(r=>[P.e(r.title),P.e(r.type),P.e(String(r.created||'').slice(0,10)),'Lokalt test'])):'<p>Inga testförfrågningar registrerade.</p>'));
@@ -147,7 +147,6 @@
   P.render=()=>{
     P.page=destination(P.page);
     previous();
-    if(P.role==='internal')previewPartner=undefined;
     if(!active())return;
     const current=P.page==='order-list'?section==='partner-hub-results'?section:'partner-hub-services':group(P.page);
     document.querySelector('#nav').innerHTML=main.map(([id,title,icon])=>'<button class="nav-button '+(id===current?'active':'')+'" data-go="'+id+'" aria-current="'+(id===current?'page':'false')+'">'+P.icon(icon)+'<span>'+title+'</span></button>').join('');
@@ -157,5 +156,5 @@
     document.querySelector('#current-page').textContent=heading===sectionTitle?sectionTitle:sectionTitle+' / '+heading;
   };
   document.addEventListener('click',ev=>{if(active()&&['overview','partner-hub-home','test-sales'].includes(P.page)&&ev.target.closest('[data-ow-status],[data-ow-stage]'))P.go('order-list');});
-  P.partnerHub={active,salesDashboard:()=>home(true),openPreview(id){previewPartner=id;P.previewPartner(id);P.go(P.userTest&&sales().length&&property()?'overview':'partner-hub-services');}};
+  P.partnerHub={active,salesDashboard:()=>home(true),openPreview(id){P.previewPartner(id);if(active())P.go('overview');}};
 })();

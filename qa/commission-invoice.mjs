@@ -49,7 +49,7 @@ C.selection=originalSelection;
 const state=JSON.stringify(P.state);I.buildWorkbook();assert.equal(JSON.stringify(P.state),state,'export never mutates orders or statuses');
 w.document.querySelector('#oc-example').click();assert.equal(w.document.querySelector('[data-oc-export]').disabled,true);assert.throws(()=>I.buildWorkbook(),/Välj partnerns/);
 w.document.querySelector('#oc-example').click();
-sign('demo-internal');P.previewPartner('vast');P.go('order-commission');const ds=w.document.querySelector('#oc-dataset');ds.value='new';ds.dispatchEvent(new w.Event('change'));
+sign('demo-internal');P.openPartnerWork('vast','order-commission');const ds=w.document.querySelector('#oc-dataset');ds.value='new';ds.dispatchEvent(new w.Event('change'));
 assert.equal(I.buildWorkbook().book.getWorksheet('Inställningar').getCell('B4').value,39);
 const single=[{partner:'vast',approvedAt:'2026-01-10',confirmedAt:'2026-02-20'}];const c=C.calculate(single,'2026-02');assert.equal(c.outside,1);assert.equal(c.covered,0);assert.equal(c.extra,300);
 const rows=C.example();for(const [m,covered,outside]of [['01',20,0],['02',60,0],['03',30,10],['04',5,5]]){const c=C.calculate(rows,'2026-'+m);assert.equal(c.covered,covered);assert.equal(c.outside,outside);assert.equal(c.covered+c.outside,c.confirmed);}
