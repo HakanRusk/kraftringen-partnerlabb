@@ -46,6 +46,16 @@ deny(status(t,'active'));run(status(n,'active'));assert.equal(C.report('estate1'
 run(status(t,'active'));const report=C.report('estate1','2027-01');assert.equal(report.amount,reference+300);assert.equal(report.items.filter(i=>i.id===t).length,1);assert.equal(report.items.filter(i=>i.id===n).length,0);
 assert.equal(P.state.estateContractFacts.estate1.a1.trade.status,'active');
 assert.equal(P.state.estateContractMeta.estate1.a1.trade.holderName,'Ari Exempel');
+const historyBeforeRewind=JSON.stringify(OW.data());
+date('2026-12-06');sign('estate-manager');P.go('movein-contracts');
+assert.equal(d.querySelector('[data-mi-case]'),null);
+sign('admin');date('2026-12-21');sign('estate-manager');P.go('movein-contracts');
+const historicCase=d.querySelector('[data-mi-case]');
+assert.match(historicCase.textContent,/Bekräftad · ångerfrist/);
+assert.equal(historicCase.querySelector('[data-mi="active"]'),null);
+assert.equal(C.report('estate1','2027-01').amount,0);
+sign('admin');date('2027-01-04');
+assert.equal(JSON.stringify(OW.data()),historyBeforeRewind);
 sign('estate-manager');assert.equal(run(req),c.id);deny({...req,start:'2027-01-06'});
 const other=run({...req,unit:'b1',point:'735999000000000102',tenant:'K-102',parts:['network'],start:'2027-02-01'});
 assert.equal(P.state.moveinContracts.partners.estate1.cases.find(x=>x.id===other).orderIds.trade,undefined);

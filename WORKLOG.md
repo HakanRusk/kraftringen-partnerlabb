@@ -1,3 +1,12 @@
+# Lokal kandidat för datumstyrda orderutfall · 8 december 2026
+
+Basrevision `779919e436abdcf3d11d1db78b53285fd57da0f2`. Gemensam orderläsning
+för ordervyer, försäljningsanalys, kanalekonomi och provisionsrapporter. Separat
+rapportperiod och observationsdag, dagknappar samt bevarade låsta månadsunderlag.
+Årsskiftespaketets ursprungliga data och ekonomiska villkor används oförändrade.
+Ekonomiskt facit finns i docs/SHARED-COMMERCE.md. Lokal verifiering omfattar
+37 Node-/DOM-sviter och Chromiumflödet qa/commerce-browser.py med fem datum.
+
 # Samlad tjänsteportal och inflyttningsavtal · 7 december 2026
 
 Utgångspunkt GitHub-main och Sites v46, b7f8032. Funktionerna från den parallella

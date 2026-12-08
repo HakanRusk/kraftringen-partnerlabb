@@ -494,3 +494,11 @@ Vid demoinloggningen finns också en fristående övningsportal. Dess funktionsk
 och tolv kontroller nås via Kim Admin. Övningen återställs vid omladdning.
 Ordinarie partnerrum använder den befintliga lokala sparningen. Individuella
 rättigheter är demobehörigheter i webbläsaren.
+
+## Testklocka för order och rapporter
+
+Under Administration → Testdata kan du flytta affärsdatumet dag för dag. Välj
+rapportperiod i Försäljningsanalys, Kanalekonomi och provisionsvyn. Fem
+avstämningar med förväntade volymer, CAC och provision finns i
+[Gemensamma dataflöden](docs/SHARED-COMMERCE.md#följ-årsskiftet-dag-för-dag).
+Kör det riktade testet med `node qa/commerce-clock.mjs` efter `npm ci` (Node 24).

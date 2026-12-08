@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import {JSDOM} from 'jsdom';
-function boot(raw){const dom=new JSDOM(fs.readFileSync('dist/index.html','utf8'),{url:'https://portal.example/',runScripts:'outside-only'}),w=dom.window,d=w.document;w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};w.matchMedia=()=>({matches:false,addEventListener(){}});w.confirm=()=>true;w.structuredClone=structuredClone;w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};if(raw)for(const [k,v] of raw)w.localStorage.setItem(k,v);for(const n of ['partner-setup','app','partner-crm','commercial','product-facts','partner','partner-commission','product-catalog','partner-orders','prototype-users','customer-services','internal-sales','commission-model-admin','shared-commission-engine','commerce','commerce-ui'])w.eval(fs.readFileSync('dist/'+n+'.js','utf8'));d.dispatchEvent(new w.Event('DOMContentLoaded'));return {dom,w,d,P:w.Portal};}
+import {boot} from './commerce-fixture.mjs';
 const {dom,w,d,P}=boot(),A=P.prototypeUsers,C=P.commerce,O=P.orderWorkspace;
 A.signIn('demo-admin');const before=JSON.stringify(O.data());P.go('commerce-demo');assert.ok(d.querySelector('[data-co="demo"]'));assert.ok(d.querySelector('#nav [data-go="price-admin"]'));
 const save=P.save;P.save=()=>false;assert.equal(C.installDemo().ok,false);assert.equal(C.enabled(),false);assert.equal(JSON.stringify(O.data()),before);P.save=save;

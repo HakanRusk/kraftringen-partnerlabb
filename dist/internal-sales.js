@@ -14,11 +14,11 @@
   const f={mode:'year',value:today().slice(0,4),selectedMonths:[],partner:'all',channel:'all',category:'all'};
   let partnerTab='summary',orderSlice=null,query='',status='all',invoicePartner='vast';
   const metadata=()=>P.state.internalSales||{models:[],costs:[],reviews:{},partners:{}};
-  const all=()=>internal()?O.allOrders():[];
+  const all=()=>internal()?O.observedOrders():[];
   const name=id=>P.getPartner(id)?.name||id;
   const channel=r=>r.channel||((r.examplePack==='flow2026'||/^order-demo-(vast|syd)-\d+$/.test(r.id))?({vast:'Fältförsäljning',syd:'Telefonförsäljning'}[r.partner]||'Ej angiven'):'Ej angiven');
   const entryDate=r=>valid(r.createdAt)?r.createdAt:valid(r.registeredAt)?r.registeredAt:'';
-  function eventDate(r,key){const field={confirmed:'confirmedAt',approved:'approvedAt',registered:'registeredAt'}[key];return [field?r[field]:'',...O.historyFor(r).filter(h=>h.status===key).map(h=>h.at.slice(0,10))].filter(valid).sort()[0]||'';}
+  const eventDate=O.milestoneDate;
   const monthName=m=>new Intl.DateTimeFormat('sv-SE',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(m+'-01T12:00:00Z'));
   const selectedMonths=()=>f.selectedMonths.length?[...new Set(f.selectedMonths)].sort():[f.value];
   const periodValues=()=>f.mode==='month'?selectedMonths():(f.multi?.[f.mode]?.length?f.multi[f.mode]:[f.value]);
@@ -65,7 +65,7 @@
       const c=costs(rows);
       return `<td>${rows.length}</td><td>${bound}</td><td>${started}</td><td>${losses}</td><td>${rows.length?fmt(bound/rows.length*100)+' %':'—'}</td><td>${c.complete&&bound?money(c.total/bound):'Underlag saknas'}</td>`;
     };
-    return `<section class="card is-panel" aria-labelledby="is-channel-cohort"><h2 id="is-channel-cohort">Kanaler · inkomna ordrar</h2><p class="is-period-label"><strong>${e(periodLabel())}</strong> · Utfall hittills för ordrar inkomna under perioden.</p><div class="table-wrap" tabindex="0" role="region" aria-label="Kanalutfall för periodens ordrar"><table class="is-cohort-table"><thead><tr><th scope="col">Kanal</th><th scope="col">Inkomna</th><th scope="col">Bindande hittills</th><th scope="col">Startat hittills</th><th scope="col">Bortfall hittills</th><th scope="col">Konvertering</th><th scope="col">CAC / bindande</th></tr></thead><tbody>${[...new Set(group.map(channel))].sort((a,b)=>a.localeCompare(b,'sv')).map(c=>`<tr><th scope="row">${e(c)}</th>${counts(group.filter(r=>channel(r)===c))}</tr>`).join('')||'<tr><td colspan="7">Inga inkomna ordrar i urvalet.</td></tr>'}</tbody><tfoot><tr><th scope="row">Totalt</th>${counts(group)}</tr></tfoot></table></div><p class="is-note">Startade avtal ingår också i bindande. Senare bortfall tar inte bort ett uppnått steg. CAC visas bara när kostnadsunderlaget täcker ordergruppen.</p></section>`;
+    return `<section class="card is-panel" aria-labelledby="is-channel-cohort"><h2 id="is-channel-cohort">Kanaler · inkomna ordrar</h2><p class="is-period-label"><strong>${e(periodLabel())}</strong> · Ordrar inkomna under rapportperioden. ${P.commerce?.enabled()?'Observationsdatum: '+P.commerce.date()+'.':''}</p><div class="table-wrap" tabindex="0" role="region" aria-label="Kanalutfall för periodens ordrar"><table class="is-cohort-table"><thead><tr><th scope="col">Kanal</th><th scope="col">Inkomna</th><th scope="col">Bindande hittills</th><th scope="col">Startat hittills</th><th scope="col">Bortfall hittills</th><th scope="col">Konvertering</th><th scope="col">CAC / bindande</th></tr></thead><tbody>${[...new Set(group.map(channel))].sort((a,b)=>a.localeCompare(b,'sv')).map(c=>`<tr><th scope="row">${e(c)}</th>${counts(group.filter(r=>channel(r)===c))}</tr>`).join('')||'<tr><td colspan="7">Inga inkomna ordrar i urvalet.</td></tr>'}</tbody><tfoot><tr><th scope="row">Totalt</th>${counts(group)}</tr></tfoot></table></div><p class="is-note">Startade avtal ingår också i bindande. Senare bortfall tar inte bort ett uppnått steg. CAC visas bara när kostnadsunderlaget täcker ordergruppen.</p></section>`;
   }
   function bindingPeriod(){
     const binding=eventRows('confirmed');

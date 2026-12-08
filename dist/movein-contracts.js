@@ -70,18 +70,18 @@
     form.querySelector('[data-mi-authority]').textContent='Testunderlag · '+c.name+' ger '+ctx.owner+' fullmakt för '+scope+' på '+b.address+', lgh '+u.number+'. Affärsdatum '+day()+'.';
   }
   function card(p,c){
-    const r=stored(p),ws=P.orderWorkspace.data(),os=ws.orders.filter(o=>o.partner===p&&o.sourceMoveinId===c.id);
+    const r=stored(p),os=P.commerce.orderRows(day(),p).filter(o=>o.sourceMoveinId===c.id);
     return '<details class="card hub-panel" data-mi-case="'+e(c.id)+'"><summary><strong>'+e(c.address)+' · '+e(c.apartment)+'</strong> · '+e(c.authority.principalName)+' · '+date(c.moveDate)+'</summary><p>'+e(c.id)+' · '+e(c.parts.map(k=>M.names[k]).join(' och '))+'</p>'+os.map(o=>{
-      const latest=o.statusHistory.at(-1),options=Object.entries(M.transitions).filter(([dest,from])=>from.includes(o.status)&&(internal()||dest==='registered')&&(!['withdrawn','confirmed','active'].includes(dest)||dest==='withdrawn'&&day()<=o.withdrawalUntil||dest==='confirmed'&&day()>o.withdrawalUntil||dest==='active'&&day()>=o.startDate));
+      const latest=o.statusHistory.at(-1),options=P.orderWorkspace.historical(o)?[]:Object.entries(M.transitions).filter(([dest,from])=>from.includes(o.status)&&(internal()||dest==='registered')&&(!['withdrawn','confirmed','active'].includes(dest)||dest==='withdrawn'&&day()<=o.withdrawalUntil||dest==='confirmed'&&day()>o.withdrawalUntil||dest==='active'&&day()>=o.startDate));
       const verbs={approved:'Godkänn underlag',rejected:'Avvisa',registered:'Lämna komplettering',needs_completion:'Begär komplettering',confirmation_sent:'Simulera bekräftelse',confirmed:'Registrera bindande',withdrawn:'Registrera ånger',active:'Simulera leveransstart'};
       return '<section><h3>'+e(M.names[o.contractKind])+' · '+e(M.labels[o.status]||o.status)+'</h3><p>'+e(o.id)+' · '+e(o.product)+' · '+e(o.supplier)+(o.linkedOrderId?' · Systerorder '+e(o.linkedOrderId):'')+'</p><p>Önskad start '+date(o.requestedStart)+(o.withdrawalUntil?' · Ångerfrist t.o.m. '+date(o.withdrawalUntil)+' · Planerad start '+date(o.startDate):'')+'</p>'+(latest.note?'<p>'+e(latest.note)+'</p>':'')+'<div class="hub-actions">'+options.map(([dest])=>action(dest,o.id,verbs[dest])).join('')+'</div><details><summary>Orderhistorik</summary><ul>'+o.statusHistory.map(h=>'<li>'+date(h.at)+' · '+e(M.labels[h.status])+(h.note?' · '+e(h.note):'')+'</li>').join('')+'</ul></details></section>';
-    }).join('')+'<h3>Kundhandlingar</h3><div class="hub-actions">'+r.documents.filter(d=>d.caseId===c.id).map(d=>action('document',d.id,d.type==='receipt'?'Mottagningskvitto':'Bekräftelse · '+M.names[d.orders[0].contractKind])).join('')+'</div><p role="alert" data-mi-error hidden></p></details>';
+    }).join('')+'<h3>Kundhandlingar</h3><div class="hub-actions">'+r.documents.filter(d=>d.caseId===c.id&&d.at<=day()).map(d=>action('document',d.id,d.type==='receipt'?'Mottagningskvitto':'Bekräftelse · '+M.names[d.orders[0].contractKind])).join('')+'</div><p role="alert" data-mi-error hidden></p></details>';
   }
   function render(){
     const p=partner();if(!see(p))return '<div class="ow-page"><h1>Inflyttningsservice</h1><p>Inga tillgängliga partnerrum för inflyttningsservice.</p></div>';
     if(lastRoom!==p||scopedUser!==A.current().id){selectedUnit='';lastRoom=p;scopedUser=A.current().id;}
-    const r=stored(p);
-    return '<div class="ow-page"><header><span class="eyebrow">'+e(P.getPartner(p).name)+'</span><h1>Inflyttningsservice</h1><p>Affärsdatum '+date(day())+' · Fiktiva beställningar och kundhandlingar.</p></header>'+(internal()?field('Partnerrum','<select data-mi-room>'+opts(rooms().map(g=>[g.id,g.name]),p)+'</select>'):'')+(!internal()&&T.has(p,'property')?box('Ny inflyttning',picker(p,context(p))):'')+(internal()?'<p class="muted">Handlägg ordrarna nedan. Administratören kan flytta portalens gemensamma affärsdatum under Testdata &amp; affärsdatum.</p>':'')+box('Registrerade inflyttningar',r.cases.length?r.cases.slice().reverse().map(c=>card(p,c)).join(''):'<p>Inga avtalsbeställningar i detta partnerrum.</p>')+'</div>';
+    const cases=stored(p).cases.filter(c=>c.createdAt<=day());
+    return '<div class="ow-page"><header><span class="eyebrow">'+e(P.getPartner(p).name)+'</span><h1>Inflyttningsservice</h1><p>Affärsdatum '+date(day())+' · Fiktiva beställningar och kundhandlingar.</p></header>'+(internal()?field('Partnerrum','<select data-mi-room>'+opts(rooms().map(g=>[g.id,g.name]),p)+'</select>'):'')+(!internal()&&T.has(p,'property')?box('Ny inflyttning',picker(p,context(p))):'')+(internal()?'<p class="muted">Handlägg ordrarna nedan. Administratören kan flytta portalens gemensamma affärsdatum under Testdata &amp; affärsdatum.</p>':'')+box('Registrerade inflyttningar',cases.length?cases.slice().reverse().map(c=>card(p,c)).join(''):'<p>Inga avtalsbeställningar i detta partnerrum.</p>')+'</div>';
   }
   function openCase(id){const detail=Array.from(document.querySelectorAll('[data-mi-case]')).find(el=>el.dataset.miCase===id);if(detail){detail.open=true;detail.scrollIntoView?.({block:'nearest'});}}
   function bind(){
@@ -101,7 +101,7 @@
       if(!see(p))return;
       const step=b.dataset.mi,id=b.dataset.miId,cid=b.closest('[data-mi-case]')?.dataset.miCase;
       if(step==='document'){
-        const d=stored(p).documents.find(x=>x.id===id);if(d)P.openDialog('Kundhandling',receipt(d));return;
+        const d=stored(p).documents.find(x=>x.id===id&&x.at<=day());if(d)P.openDialog('Kundhandling',receipt(d));return;
       }
       const submit=(note='',scope=b.closest('[data-mi-case]'))=>{const res=commit({type:'step',step,orderId:id,note},p);if(!res.ok){err(scope,res.message);return}P.closeDialog();P.render();openCase(cid);P.toast('Orderhistoriken har uppdaterats.')};
       if(['needs_completion','registered'].includes(step)){

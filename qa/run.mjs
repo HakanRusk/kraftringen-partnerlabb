@@ -6,7 +6,7 @@ process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const suites = [
   'partner-hub', 'user-test-navigation', 'movein-contracts', 'estate-contracts', 'estate-workspace', 'estate-data-upgrade', 'order-mail', 'order-mail-client', 'partner-registry', 'results-only', 'partner-self-service', 'savera-data',
   'property-intake-dedup', 'movein-next-action', 'movein-receipt',
-  'property-results-period', 'property-commission', 'install-app', 'partner-crm', 'crm-identifiers', 'crm-workflow', 'crm-polish', 'commercial-periods', 'partner-orders', 'partner-commission', 'commission-invoice', 'save-excel', 'user-roles', 'internal-sales', 'commission-model-admin', 'commission-studio-multiyear', 'commerce-integration', 'academy-program', 'period-selections',
+  'property-results-period', 'property-commission', 'install-app', 'partner-crm', 'crm-identifiers', 'crm-workflow', 'crm-polish', 'commercial-periods', 'partner-orders', 'partner-commission', 'commission-invoice', 'save-excel', 'user-roles', 'internal-sales', 'commission-model-admin', 'commission-studio-multiyear', 'commerce-integration', 'commerce-clock', 'academy-program', 'period-selections',
   'academy-film', 'academy-resources'
 ];
 let failures = 0;
