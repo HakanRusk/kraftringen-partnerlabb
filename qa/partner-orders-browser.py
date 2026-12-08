@@ -238,7 +238,7 @@ async def main():
                 await page.locator('.ow-tabs [data-go="order-commission"]').click()
                 await expect(page.locator('.oc-monthly-table')).to_contain_text('Total provision')
                 await expect(page.locator('.oc-monthly-table')).to_contain_text('Bindande avtal')
-                await expect(page.locator('.oc-calculation')).to_have_count(0)
+                await expect(page.locator('#oc-explanation')).to_contain_text('Så här har vi räknat')
                 await page.locator('#oc-dataset').select_option('new')
                 await choose_period(page, 'commission', '2026-10')
                 await expect(page.locator('.oc-monthly-table')).to_contain_text('4 500'.replace(' ','\u00a0'))
@@ -250,7 +250,7 @@ async def main():
                 await expect(page.locator('.oc-calculation')).to_contain_text('ännu inte avräknat')
                 assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
                 await page.screenshot(path=str(OUT/f'report-orders-commission-{width}.png'),full_page=True)
-                await page.locator('#close-dialog').click()
+                await expect(page.locator('#portal-dialog')).not_to_be_visible()
                 await page.locator('#partner').select_option('syd')
                 await expect(page.locator('#view')).not_to_contain_text('Fiktiv Testkund')
                 await page.locator('[data-ow-order]').click()

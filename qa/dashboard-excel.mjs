@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {boot} from './commerce-fixture.mjs';
+const {dom,w,d,P}=boot();
+P.prototypeUsers.signIn('demo-admin');
+assert.equal(P.commerce.installDemo().ok,true);
+P.prototypeUsers.signIn('demo-vast-manager');
+P.go('shared-commission');
+w.eval(fs.readFileSync('dist/vendor/exceljs-4.4.0.min.js','utf8'));
+let saved,resolve;
+const done=new Promise(r=>resolve=r);
+P.saveExcel=async options=>{
+ assert.equal(options.valid(),true);
+ assert.equal(options.filename,'Provision-vast-2026-12.xlsx');
+ saved=await options.build();resolve();
+};
+d.querySelector('[data-co-excel="vast|2026-12"]').click();
+await done;
+const book=new w.ExcelJS.Workbook();await book.xlsx.load(saved);
+assert.equal(book.getWorksheet('Rapport').getCell('B7').value,9600);
+assert.ok(book.getWorksheet('Avtalsdatum').rowCount>1);
+assert.ok(book.getWorksheet('Avräkning').rowCount>1);
+assert.match(d.querySelector('#view').textContent,/Så här har vi räknat/);
+assert.equal(d.querySelectorAll('[data-co-report]').length,0);
+dom.window.close();
+console.log('PASS detailed monthly Excel roundtrip and inline calculation');

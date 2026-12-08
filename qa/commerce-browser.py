@@ -7,6 +7,7 @@ async def main():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch()
         context = await browser.new_context(accept_downloads=True)
+        await context.add_init_script("window.showSaveFilePicker=undefined")
         page = await context.new_page()
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))

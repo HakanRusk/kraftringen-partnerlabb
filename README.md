@@ -502,3 +502,15 @@ rapportperiod i Försäljningsanalys, Kanalekonomi och provisionsvyn. Fem
 avstämningar med förväntade volymer, CAC och provision finns i
 [Gemensamma dataflöden](docs/SHARED-COMMERCE.md#följ-årsskiftet-dag-för-dag).
 Kör det riktade testet med `node qa/commerce-clock.mjs` efter `npm ci` (Node 24).
+
+### Dashboard och provisionsöversikt
+Partnerns Översikt visar försäljning, arbetsköer, fastighetsstatus och ersättning
+för tilldelade tjänster och behörigheter. Månadsvalet styr försäljning och
+ersättning, medan aktuellt bestånd och arbetsköer följer portalens affärsdatum.
+Gemensam provisionsrapport visar månadsantal, modellnivåer, förskott, tillägg,
+total och kvarvarande avräkningssaldo. Så här har vi räknat visas direkt på sidan.
+Excel innehåller rapport, orderrader, modeller, avtalsdatum och avräkning.
+Äldre rapporter behåller sina underlag och visar också beräkningsförklaringen på sidan.
+
+
+Den gemensamma översikten grupperar innehåll och åtgärder per tjänst: försäljning, fastigheter/inflyttning, ersättning och kontakt. Samma periodväljare och vattenfall används i säljyta, översikt och ordervyn. Ersättning redovisas per berörd hel månad; aktuella arbetslistor är oberoende av urvalet. Inloggningssidan leder till den gemensamma portalens testanvändare; den äldre fristående övningsfilen finns kvar som referens.

@@ -43,7 +43,7 @@ async def main():
             await page.locator('[data-ar-page="courses"]').click()
             await expect(page.locator('.lp-banner')).to_contain_text('1 av 10')
             await page.goto(BASE + '#test-sales')
-            await page.get_by_role('button', name='Ny order', exact=True).click()
+            await page.locator('[data-hub-order="consumer"]').click()
             await expect(page.locator('.lp-warning')).to_contain_text('Utbildning krävs')
             await expect(page.locator('#ow-order-form button[value="draft"]')).to_be_disabled()
             await page.locator('[data-ow-cancel]').click()

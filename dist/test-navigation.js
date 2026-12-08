@@ -21,7 +21,7 @@
   if(!A.allowed('test-kundrum'))return '';
   const c=catalogs();
   const quick=goButton('order-list','Ordrar')+goButton('test-kundrum','Kundrum')+goButton('products','Produkter')+(hasCRM()?goButton('crm','Kunddialoger')+(P.commerce?.enabled()&&A.allowed('commerce-links')?goButton('commerce-links','CRM till order'):''):'');
-  return `<div class="hub-page">${pageHead('Säljyta',c.length?action('Ny order','data-test-order',true):'')}${compact('Kunder & affärer',`<div class="test-actions">${quick}</div>`)}${compact('Säljstöd',`<div class="test-actions">${goButton('academy','Utbildning')}${goButton('academy-library','Filmer & samtalsexempel')}${goButton('product-facts','Produktfakta')}</div>`)}</div>`;
+  return P.partnerHub.salesDashboard()+`<div class="hub-page">${compact('Kunder & affärer',`<div class="test-actions">${quick}</div>`)}${compact('Säljstöd',`<div class="test-actions">${goButton('academy','Utbildning')}${goButton('academy-library','Filmer & samtalsexempel')}${goButton('product-facts','Produktfakta')}</div>`)}</div>`;
  };
  P.register('test-sales',{render:salesView});
  const account=()=>A.current()?.id;
@@ -91,7 +91,7 @@
   oldRender();
   const nav=document.querySelector('#nav'),view=document.querySelector('#view');if(!nav||!view||!A.current())return;
   if(inPartner()){
-   const items=[['overview','Start','home'],...(sales()?partnerSales.slice(0,2):[]),...(E.right('move')?[['movein-contracts','Inflyttningsservice','file']]:[]),...(E.right('stock')?[propertyNav()]:[]),...(E.right('results')?[['partner-hub-results',sales()?'Resultat & ersättning':'Uppföljning & bonus','chart']]:[]),...(E.right('learn')?[partnerSales[2]]:[]),...(E.granted('employee')?[['employee-overview','Personalavtal','users']]:[]),['support','Stöd & ärenden','headphones'],['partner-hub-agreement','Samarbete','briefcase']];
+   const items=[['overview','Översikt','home'],...(sales()?partnerSales.slice(0,2):[]),...(E.right('move')?[['movein-contracts','Inflyttningsservice','file']]:[]),...(E.right('stock')?[propertyNav()]:[]),...(E.right('results')?[['partner-hub-results',sales()?'Resultat & ersättning':'Uppföljning & bonus','chart']]:[]),...(E.right('learn')?[partnerSales[2]]:[]),...(E.granted('employee')?[['employee-overview','Personalavtal','users']]:[]),['support','Stöd & ärenden','headphones'],['partner-hub-agreement','Samarbete','briefcase']];
    const active=P.page==='property-intake'&&!P.estatePortfolio.enabled(P.partner)?'property-intake':activeFor(P.page);
    setNav(nav,items,active);
    if(active==='test-sales'||active==='academy'){
