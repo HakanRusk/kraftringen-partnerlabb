@@ -1,3 +1,15 @@
+# Publicerad testklocka · version 48 · 8 december 2026
+
+PR #137 integrerades i GitHub-main vid `0deece6ca9e1752f8b8fc5488f17934e2ac08d58`. GitHub Actions
+[körning 47993137946](https://github.com/HakanRusk/kraftringen-partnerlabb/actions/runs/47993137946)
+klarade Node/DOM, Chromium och QA gate. Samma källträd byggdes från main och
+publicerades som version 48 med befintlig åtkomst. Den publicerade portalens
+fem ändrade JavaScript-moduler matchade produktionsbygget byte för byte.
+
+- Version: `appgprj_6adb2c876a0c8191b1fa3c755a73f61a~appgver_f02ae7ccede08191b5e2606c3503956a`
+- Deployment: `appgdep_6b17942b7b7c8191a2a238767e4286d7` · `succeeded`
+- Portal: https://kraftringen-partnerlabb-hakan.hakan-rusk.chatgpt.site
+
 # Lokal kandidat för datumstyrda orderutfall · 8 december 2026
 
 Basrevision `779919e436abdcf3d11d1db78b53285fd57da0f2`. Gemensam orderläsning
