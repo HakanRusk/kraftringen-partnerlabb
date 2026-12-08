@@ -1,3 +1,21 @@
+# Publiceringskvittens v52 · 8 december 2026
+
+PR #146 sammanfogad från `c073e6fcd114e8c2d2ae34934cb76216ec6e02f0`.
+Verifierad GitHub-main och publicerad källrevision:
+`beaa06128476ca5d0f9408f391946c3677359775`.
+CI [48085500742](https://github.com/HakanRusk/kraftringen-partnerlabb/actions/runs/48085500742):
+40 Node/DOM-sviter, 18 Chromium-sviter och QA gate godkända.
+Runtime-bygge godkänt; oförändrade appkällor mellan testad HEAD och merge verifierade.
+Manuell webbläsarkontroll av ingen ersättning, neutral Lo-vy och tidsbegränsad
+ersättning med bevarade omgivande perioder genomförd i lokal fiktiv miljö.
+
+Sites v52: `appgprj_6adb2c876a0c8191b1fa3c755a73f61a~appgver_f1a9242aab848191af20803d4f1246c0`.
+Deployment `appgdep_6b181a0f98048191a26ba6c48b6a835c`: **succeeded**
+8 december 2026 kl. 15.54 svensk tid. Befintlig custom-publik bevarad.
+[Publicerad portal](https://kraftringen-partnerlabb-hakan.hakan-rusk.chatgpt.site).
+Ingen verklig ersättningsmodell eller kunddata ändrad. Separat dokumentationskvittens;
+appkällan är redan publicerad från verifierad main.
+
 # Partnerstyrd ersättningssynlighet · 8 december 2026
 
 Bas: GitHub-main `2137a7c0817a466904939f50c47bb9956d3c9575` (publicerad v51).
