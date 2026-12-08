@@ -17,7 +17,7 @@ async def main():
             await page.goto(BASE+'#test-users')
             await page.locator('[data-pu-login="demo-estate-manager"]').click()
             await expect(page.locator('.hub-dashboard')).to_be_visible()
-            await page.locator('#nav [data-go="estate-home"]').click()
+            await page.locator('#view [data-go="estate-home"]').first.click()
             await expect(page.locator('h1')).to_have_text('Mina fastigheter')
             await expect(page.locator('[data-building="building-0"] summary')).to_contain_text('Elnätsägare: Exempelnät AB')
             await expect(page.locator('[data-building="building-1"] summary')).to_contain_text('Södra Testnät AB')

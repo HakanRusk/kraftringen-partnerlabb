@@ -64,5 +64,23 @@ assert.equal(d.querySelectorAll('[data-co-report]').length,0,'Details are visibl
 assert.match(d.querySelector('#view').textContent,/Godkända|Kvalificerade/);
 assert.match(d.querySelector('#view').textContent,/Avräkning per godkännandemånad/);
 assert.equal(d.querySelectorAll('[data-co-excel]').length,3);
+
+// Real service grouping, shared waterfall and one shared multi-period selection.
+for(const [user,groups] of [['demo-vast-manager',['sales','compensation','support']],['demo-estate-manager',['property','compensation','support']],['demo-syd-manager',['sales','property','compensation','support']]]){
+ P.prototypeUsers.signIn(user);P.go('overview');
+ assert.deepEqual(Array.from(d.querySelectorAll('[data-hub-service]'),n=>n.dataset.hubService),groups);
+ assert.equal(d.querySelectorAll('[aria-label="Periodfilter"]').length,1);
+}
+P.prototypeUsers.signIn('demo-vast-manager');
+Object.assign(P.orderWorkspace.dashboardFilter(),{mode:'month',year:'2026',month:'12',multi:{month:['2026-12','2027-01']}});P.go('overview');
+assert.equal(d.querySelectorAll('[data-co-excel]').length,2);
+const flow=d.querySelector('.ow-flow').textContent;
+click('[data-ow-stage="confirmed"]');assert.equal(P.page,'order-list');
+assert.equal(P.orderWorkspace.dashboardFilter().status,'stage:confirmed');
+assert.equal(d.querySelector('.ow-flow .pm-period').textContent.includes('2027'),true);
+P.go('test-sales');assert.ok(d.querySelector('.ow-flow'));
+const open=P.orderWorkspace.startProductOrder;let preset;
+P.orderWorkspace.startProductOrder=v=>preset=v;click('[data-hub-order]');assert.ok(preset.product);P.orderWorkspace.startProductOrder=open;
+assert.equal(d.querySelector('[data-hub-service="property"]'),null);
 dom.window.close();
 console.log('PASS anpassad meny, samlade tjänster, samma inflyttning och ärende, beståndssökning och intern förhandsvisning');

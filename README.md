@@ -511,3 +511,6 @@ Gemensam provisionsrapport visar månadsantal, modellnivåer, förskott, tilläg
 total och kvarvarande avräkningssaldo. Så här har vi räknat visas direkt på sidan.
 Excel innehåller rapport, orderrader, modeller, avtalsdatum och avräkning.
 Äldre rapporter behåller sina underlag och visar också beräkningsförklaringen på sidan.
+
+
+Den gemensamma översikten grupperar innehåll och åtgärder per tjänst: försäljning, fastigheter/inflyttning, ersättning och kontakt. Samma periodväljare och vattenfall används i säljyta, översikt och ordervyn. Ersättning redovisas per berörd hel månad; aktuella arbetslistor är oberoende av urvalet. Inloggningssidan leder till den gemensamma portalens testanvändare; den äldre fristående övningsfilen finns kvar som referens.
