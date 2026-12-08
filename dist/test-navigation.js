@@ -99,7 +99,7 @@
    // One owner of workspace navigation; legacy modules may have added their own tabs.
    view.querySelectorAll('.hub-tabs').forEach(n=>n.remove());
    if(estate()&&(P.page==='overview'||propertyRoutes.includes(P.page))){
-    const tabs=[['overview','Översikt'],...(E.right('stock')?[['estate-home','Fastighetsbestånd']]:[]),...(E.right('move')?[['movein-contracts','Inflyttningsservice'],['estate-cases','Ärenden']]:[])];
+    const tabs=[['overview','Översikt'],...(E.right('stock')?[['estate-home','Fastighetsbestånd']]:[]),...(E.right('move')?[['movein-contracts','Inflyttningsservice'],[A.allowed('estate-cases')?'estate-cases':'property-registrations','Ärenden']]:[])];
     view.insertAdjacentHTML('afterbegin',stashNav(tabs,'Fastigheter & inflyttning'));
    }
    if(active==='order-list')view.insertAdjacentHTML('afterbegin',stashNav([['order-list','Ordrar'],['order-customers','Kunder'],['products','Produkter'],['commerce-links','Kundkoppling']],'Ordrar'));

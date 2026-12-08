@@ -57,6 +57,18 @@ P.openPartnerWork('vast','order-list');assert.equal(new URL(w.location.href).sea
 assert.equal(JSON.stringify(P.state),before,'navigation must not mutate saved data');
 P.previewPartner('estate1');assert.equal(A.current().id,'demo-estate-manager');
 P.go('movein-contracts');assert.ok(d.querySelector('[data-mi-register]'));assert.ok(!d.querySelector('[data-mi-room]'));
+P.returnInternal();
+const employee=P.partnerSetup.saveProfile({name:'QA Personalpartner',partnerType:'employee'}).id;
+assert.ok(employee);
+assert.ok(A.saveUser({name:'QA Personalansvarig',email:'personal@qa.example',role:'manager',partner:employee,active:true}).ok);
+const employeeUser=A.previewCandidates(employee)[0];
+assert.ok(P.testServices.setRights(employeeUser.id,P.testServices.userLimits(employeeUser)).ok);
+P.previewPartner(employee);assert.match(text(),/Personalavtal/);assert.match(text(),/QA Personalpartner/);
+const employeeMenu=menu();P.go('employee-overview');assert.deepEqual(menu(),employeeMenu);assert.equal(active(),1);
+// An internal selection in a pasted URL must not override its partner workspace.
+w.history.replaceState(null,'','/?workspace='+employee+'&partner=syd#overview');
+w.dispatchEvent(new w.PopStateEvent('popstate'));
+assert.equal(P.partner,employee);assert.match(text(),/QA Personalpartner/);
 A.signOut();assert.ok(!A.current()&&!A.isPreview());
 dom.window.close();
 console.log('PASS stable menus, single active group, partner preview identity/permissions/content, combined property workspace, internal order scope and unchanged data');

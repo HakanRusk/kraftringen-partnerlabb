@@ -153,7 +153,7 @@ async def property_checks(test):
     other = await create(test, 'QA Andra Fastigheter AB', 'property')
     base = await counts(page)
     await test.view(partner)
-    test.good('ny fastighetspartner öppnar egen inflyttningsservice utan annans ärenden', await page.locator('h1').inner_text() == 'Inflyttningsservice' and 'QA Nya Fastigheter AB' in await page.locator('.page-head .eyebrow').text_content() and await page.locator('[data-movein-detail]').count() == 0 and await page.evaluate('(id)=>Portal.moveinService.rows(id).length', partner) == 0)
+    test.good('ny fastighetspartner öppnar egen inflyttningsservice utan annans ärenden', await page.locator('h1').inner_text() == 'Översikt' and 'QA Nya Fastigheter AB' in await page.locator('#view .eyebrow').text_content() and await page.locator('[data-movein-detail]').count() == 0 and await page.evaluate('(id)=>Portal.moveinService.rows(id).length', partner) == 0)
     settings = await page.evaluate('(id)=>Portal.state.propertySettings[id]', partner)
     test.good('ny fastighetspartner får inga påhittade adresser eller fastigheter', settings['address'] == '' and settings['postcode'] == '' and settings['city'] == '' and settings['properties'] == [])
     await route(test, 'property-results')
@@ -223,18 +223,18 @@ async def employee_checks(test):
     test.good('personalavtal visar saknat underlag för avtal, kunder och ersättning', 'Underlag saknas' in text and not await page.locator('[data-sr-record],.commercial-waterfall,.property-results-chart').count())
     await test.view(partner)
     text = await page.locator('#view').inner_text()
-    test.good('personalpartner har egen arbetsyta med rätt identitet och roll', await page.evaluate('Portal.role') == 'partner' and await page.locator('h1').inner_text() == 'QA Personalavtal AB' and 'Personalavtal' in text and 'Savera' not in text and 'Face2face' not in text)
+    test.good('personalpartner har egen arbetsyta med rätt identitet och roll', await page.evaluate('Portal.role') == 'partner' and await page.locator('h1').inner_text() == 'Översikt' and 'QA Personalavtal AB' in text and 'Personalavtal' in text and 'Savera' not in text and 'Face2face' not in text)
     test.good('personalpartner får ingen inflyttningsmeny eller säljregistrering', await page.locator('#nav [data-go="property-intake"],#nav [data-go="property-registrations"],#nav [data-go="partner-sales"]').count() == 0 and await page.locator('#view form').count() == 0)
     for forbidden in ['property-manual', 'property-import', 'property-results', 'partner-sales', 'partner-insights', 'consumer-sales', 'business-brief', 'movein-cases']:
         await route(test, forbidden)
-        test.good(f'personalpartner behåller sin egen arbetsyta vid otillåten vy {forbidden}', await page.evaluate('Portal.page') == 'overview' and await page.locator('h1').inner_text() == 'QA Personalavtal AB')
+        test.good(f'personalpartner behåller sin egen arbetsyta vid otillåten vy {forbidden}', await page.evaluate('Portal.page') == 'overview' and await page.locator('h1').inner_text() == 'Översikt' and 'QA Personalavtal AB' in await page.locator('#view').inner_text())
     for forbidden in ['partner-sales', 'partner-insights', 'savera', 'insikter', 'property-intake', 'academy']:
         await page.goto(BASE + '?workspace=' + partner + '&partner=syd#' + forbidden, wait_until='networkidle')
         text = await page.locator('#view').inner_text()
-        test.good(f'personalpartnerns direktlänk {forbidden} visar egen vy utan lånade säljuppgifter', await page.evaluate('Portal.role') == 'partner' and await page.evaluate('Portal.partner') == partner and await page.evaluate('Portal.page') == 'overview' and await page.locator('h1').inner_text() == 'QA Personalavtal AB' and 'Savera' not in text and 'Face2face' not in text)
+        test.good(f'personalpartnerns direktlänk {forbidden} visar egen vy utan lånade säljuppgifter', await page.evaluate('Portal.role') == 'partner' and await page.evaluate('Portal.partner') == partner and await page.evaluate('Portal.page') == 'overview' and await page.locator('h1').inner_text() == 'Översikt' and 'QA Personalavtal AB' in await page.locator('#view').inner_text() and 'Savera' not in text and 'Face2face' not in text)
     test.good('personalpartner får inga antagna produktval från företags- eller konsumentkatalogerna', await page.evaluate('Portal.productFacts.segments()') == [])
     await page.reload(wait_until='networkidle')
-    test.good('personalpartnerns egen vy återställs från arbetsytans direktlänk', await page.evaluate('Portal.role') == 'partner' and await page.evaluate('Portal.partner') == partner and await page.locator('h1').inner_text() == 'QA Personalavtal AB')
+    test.good('personalpartnerns egen vy återställs från arbetsytans direktlänk', await page.evaluate('Portal.role') == 'partner' and await page.evaluate('Portal.partner') == partner and await page.locator('h1').inner_text() == 'Översikt' and 'QA Personalavtal AB' in await page.locator('#view').inner_text())
     test.good('personalpartnerns visningar skapar inga resultat eller kundunderlag', await counts(page) == baseline)
     return partner
 

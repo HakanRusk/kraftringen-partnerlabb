@@ -79,7 +79,16 @@ class Suite:
 
     async def view(self, partner=None, route='overview'):
         if partner:
-            await self.page.evaluate('(id)=>Portal.previewPartner(id)', partner)
+            await self.page.evaluate('''(id)=>{
+                const P=Portal;P.returnInternal();
+                if(!P.prototypeUsers.previewCandidates(id).length){
+                    const r=P.prototypeUsers.saveUser({name:'QA Partneranvändare',email:id+'@qa.example',role:'manager',partner:id,active:true});
+                    if(!r.ok)throw Error(r.message);
+                    const user=P.prototypeUsers.previewCandidates(id)[0];
+                    P.testServices.setRights(user.id,P.testServices.userLimits(user));
+                }
+                P.previewPartner(id);
+            }''', partner)
         else:
             await self.page.evaluate('Portal.returnInternal()')
         await self.page.evaluate('(route)=>Portal.go(route)', route)
@@ -124,6 +133,7 @@ def pdf_file(name='fullmakt-a.pdf', content=PDF_A):
 
 
 async def open_manual(test, partner='estate1'):
+    await test.view(partner)
     await test.page.evaluate('(partner)=>Portal.propertyIntake.open("manual",partner)', partner)
     await test.page.locator('#pi-manual-form').wait_for()
 
