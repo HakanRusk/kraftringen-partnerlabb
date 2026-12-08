@@ -1,3 +1,17 @@
+# Publiceringskvittens · version 50 · 8 december 2026
+
+PR #142 integrerar #139 och installationsruta enligt Rosenbergs Kundrummet.
+Publicerad GitHub-main: `d1449bb91f4f265ac611a2c80245d1c83e591a61`.
+38 lokala Node-/DOM-sviter passerade. GitHub CI 48059925458: Node and DOM,
+Chromium flows och QA gate lyckades på HEAD 1a764801e7877271adab9677e0b65708e49c94dd.
+Produktionsbygget lyckades; diff mellan testad HEAD och merge är tom.
+Webbläsare: startsidesruta, öppning, tre enhetsguider och navigation verifierade.
+Ingen fysisk OS-installation eller installation på användarens enhet utförd.
+Sites version 50: `appgprj_6adb2c876a0c8191b1fa3c755a73f61a~appgver_2c77ff51d78c8191a772afcde0f76bcb`.
+Deployment `appgdep_6b17f955e83c8191a558a030ff7964e6` fick succeeded.
+URL: https://kraftringen-partnerlabb-hakan.hakan-rusk.chatgpt.site
+Åtkomst och lokala data bevarade. Denna kvittens ändrar inte dist/.
+
 # Installationsruta enligt Kundrummet · 8 december 2026
 
 Håkan beställde samma installationsupplägg som Rosenbergs Kundrummet.
