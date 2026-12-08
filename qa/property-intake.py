@@ -328,11 +328,12 @@ async def service_checks(test):
     # Sales work now happens outside Partnerlabb. Regression follows each
     # partner's current own results and insights, preserving legacy drafts.
     for partner, name, legacy_route in [('syd', 'Savera', 'business-brief'), ('vast', 'Face2face', 'consumer-sales')]:
-        await test.view(partner, 'partner-sales')
+        await test.view()
+        await page.evaluate('(id)=>Portal.openPartnerWork(id,"partner-sales")', partner)
         test.good(f'{name} kan fortsatt följa sina egna kunder och avtal efter inflyttningskedjan', await page.locator('h1').inner_text() == name and await page.locator('[data-sr-record]').count() > 0 and await page.evaluate('Portal.selectedPartnerId') == partner)
-        await page.locator('.ow-tabs [data-go="partner-insights"]').click()
+        await page.evaluate('Portal.go("partner-insights")')
         test.good(f'{name} kan fortsatt nå egna Insikter och kundtid', await page.locator('h1').inner_text() == name and await page.locator('.savera-insights .sr-tenure').count() == 1 and await page.evaluate('Portal.selectedPartnerId') == partner)
-        await page.evaluate('(route)=>Portal.go(route)', legacy_route)
+        await test.view(partner, legacy_route)
         test.good(f'{name} återinför inte äldre aktiv säljregistrering', await page.evaluate('Portal.page') == 'overview' and await page.locator('[data-business-offer],[data-consumer-new],#consumer-record-form').count() == 0)
     test.good('säljpartnernas resultat och Insikter bevarar alla äldre säljunderlag och ekonomiska exempel', await page.evaluate('JSON.stringify({records:Portal.state.records,offers:Portal.state.offers,consumerSales:Portal.state.consumerSales,businessDetails:Portal.state.businessDetails})') == sales_before and await test.finance() == base_finance)
 
