@@ -41,14 +41,36 @@
       if (inApp()) return;
       // Reuse the menu's close/focus behavior without navigating or saving.
       if (document.querySelector('#sidebar').classList.contains('open')) document.querySelector('#menu-toggle').click();
-      const steps = isAppleMobile
-        ? '<li>Öppna Partnerlabb i <strong>Safari</strong>. Om du är i ChatGPT: öppna länken i Safari först.</li><li>Tryck på <strong>Dela</strong> och välj <strong>Lägg till på hemskärmen</strong>.</li><li>Behåll <strong>Öppna som webbapp</strong> aktiverat om valet visas. Tryck på <strong>Lägg till</strong>.</li>'
-        : /Android/.test(navigator.userAgent)
-          ? '<li>Öppna Partnerlabb i <strong>Chrome</strong> på mobilen.</li><li>Öppna webbläsarens meny <strong>⋮</strong> och välj <strong>Installera app</strong> eller <strong>Lägg till på startskärmen</strong>.</li><li>Bekräfta och öppna Partnerlabb från appikonen.</li>'
-          : '<li>Öppna Partnerlabb i <strong>Chrome eller Edge</strong>. Välj installationsikonen vid adressfältet eller installationsvalet i webbläsarens meny.</li><li>På Mac med Safari: välj <strong>Arkiv → Lägg till i Dock</strong>.</li><li>Bekräfta och öppna Partnerlabb från appikonen. Om installationsvalet saknas kan du fortsätta använda webbplatsen.</li>';
-      P.openDialog('Lägg till som app', `<section id="install-app-guide"><div class="install-app-heading"><img src="assets/app-icon-192.png" width="64" height="64" alt=""><div><strong>Partnerlabb</strong><p>Direkt från din hemskärm.</p></div></div><ol class="install-app-guide">${steps}</ol><p class="install-app-note">Internet och samma inloggning behövs. Sparade testuppgifter och utbildningsframsteg är lokala; de kan vara separata i appen och webbläsaren.</p><p id="install-app-status" class="install-app-status" role="status" aria-live="polite"></p><button type="button" id="install-app-confirm" class="btn btn-primary install-app-action" hidden>Installera Partnerlabb</button></section>`, () => {
+      const guides = {
+        desktop: {
+          steps: '<li>Öppna Partnerlabb i <strong>Chrome eller Edge</strong> och logga in vid behov.</li><li>Välj installationsikonen vid adressfältet eller <strong>Installera app</strong> i webbläsarens meny.</li><li>Öppna Partnerlabb från datorns appmeny.</li>',
+          tip: 'På Mac i Safari: välj Arkiv → Lägg till i Dock.'
+        },
+        ios: {
+          steps: '<li>Öppna Partnerlabb i <strong>Safari</strong>. Öppna länken i Safari först om du är i ChatGPT.</li><li>Tryck på <strong>Dela → Lägg till på hemskärmen</strong>.</li><li>Behåll <strong>Öppna som webbapp</strong> aktiverat om valet visas. Tryck på <strong>Lägg till</strong>.</li>',
+          tip: 'Öppna sedan Partnerlabb från ikonen på hemskärmen.'
+        },
+        android: {
+          steps: '<li>Öppna Partnerlabb i <strong>Chrome</strong> och logga in vid behov.</li><li>Öppna menyn <strong>⋮</strong> och välj <strong>Installera app</strong> eller <strong>Lägg till på startskärmen</strong>.</li><li>Bekräfta och öppna Partnerlabb från appikonen.</li>',
+          tip: 'Menyns alternativ kan heta olika beroende på telefon och webbläsare.'
+        }
+      };
+      const initialPlatform = isAppleMobile ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'desktop';
+      const options = [['ios', 'iPhone / iPad'], ['android', 'Android'], ['desktop', 'Dator']];
+      const platformButtons = options.map(([key, label]) => `<button type="button" class="btn install-app-platform" data-install-platform="${key}" aria-pressed="${key === initialPlatform}" aria-controls="install-app-instructions">${label}</button>`).join('');
+      P.openDialog('Lägg till som app', `<section id="install-app-guide"><div class="install-app-heading"><img src="assets/app-icon-192.png" width="64" height="64" alt=""><div><strong>Partnerlabb</strong><p>Öppna från hemskärmen eller datorns appmeny, i ett eget fönster.</p></div></div><button type="button" id="install-app-confirm" class="btn btn-primary install-app-action" hidden>Installera Partnerlabb</button><p id="install-app-status" class="install-app-status" role="status"></p><div class="install-app-platforms" role="group" aria-label="Välj enhet">${platformButtons}</div><div id="install-app-instructions"><ol id="install-app-steps" class="install-app-guide">${guides[initialPlatform].steps}</ol><p id="install-app-tip" class="install-app-tip">${guides[initialPlatform].tip}</p></div><p class="install-app-note">Internet och samma inloggning behövs. Sparade testuppgifter och utbildningsframsteg är lokala; de kan vara separata i appen och webbläsaren.</p></section>`, () => {
         const button = document.querySelector('#install-app-confirm');
         const status = document.querySelector('#install-app-status');
+        const platformControls = document.querySelectorAll('#install-app-guide [data-install-platform]');
+        for (const control of platformControls) {
+          control.addEventListener('click', () => {
+            const platform = control.dataset.installPlatform;
+            if (!Object.hasOwn(guides, platform)) return;
+            document.querySelector('#install-app-steps').innerHTML = guides[platform].steps;
+            document.querySelector('#install-app-tip').textContent = guides[platform].tip;
+            for (const item of platformControls) item.setAttribute('aria-pressed', String(item === control));
+          });
+        }
         button.addEventListener('click', async () => {
           if (!installPrompt || prompting || inApp()) return;
           const prompt = installPrompt;

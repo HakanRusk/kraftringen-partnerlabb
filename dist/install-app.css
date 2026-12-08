@@ -10,10 +10,16 @@
 .install-app-note { color: var(--kf-black-60); font-size: 14px; line-height: 1.6; }
 .install-app-status { margin: 12px 0; }
 .install-app-status:empty { display: none; }
-.install-app-action { margin-top: 16px; min-height: 48px; }
+.install-app-action { margin: 0 0 12px; min-height: 48px; }
 .install-app-action[hidden] { display: none; }
 @media (max-width: 600px) {
   .install-app-action { width: 100%; }
   .install-app-heading { gap: 12px; }
   .install-app-heading strong { font-size: 18px; }
 }
+
+.install-app-platforms { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.install-app-platform { min-height: 44px; padding: 6px 12px; border: 1px solid var(--kf-navy-80); color: var(--kf-navy); background: transparent; }
+.install-app-platform[aria-pressed="true"] { background: var(--kf-navy); color: white; }
+.install-app-platform:focus-visible { outline: 3px solid var(--kf-blue-40); outline-offset: 3px; }
+.install-app-tip { margin: 0 0 14px; line-height: 1.5; }

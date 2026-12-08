@@ -166,8 +166,9 @@ All appdata sparas lokalt i webbläsaren (localStorage/IndexedDB). Demoväljaren
 JSON-export innehåller inte fullmaktsfiler eller samtalsljud och är inte en
 fullständig backup. Testa inte med verkliga kunduppgifter.
 
-**Lägg till som app** i menyn ger instruktioner; på iPhone används Safari →
-Dela → Lägg till på hemskärmen. Chrome/Edge kan erbjuda direkt installation.
+**Lägg till som app** i menyn visar instruktioner för iPhone/iPad, Android och dator.
+Din enhet är förvald och du kan byta. På iPhone: Safari → Dela → Lägg till på
+hemskärmen. Direktknappen visas när webbläsaren erbjuder installation.
 Internet och Sites-inloggning behövs. App/webbläsare kan ha separat lokal data;
 installation synkroniserar inget. Ingen service worker/offlinekopia finns.
 

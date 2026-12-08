@@ -43,7 +43,14 @@ function app(navigator = {}, standalone = false) {
       node('#install-app-guide'); mount();
     }},
   };
+  const platforms = ['ios', 'android', 'desktop'].map(key => {
+    const control = node(key);
+    control.dataset = {installPlatform: key};
+    control.setAttribute = (name, value) => {control[name] = value;};
+    return control;
+  });
   const document = {
+    querySelectorAll: () => platforms,
     querySelector: key => key === '#install-app-guide' ? nodes.get(key) : node(key),
     addEventListener: (name, fn) => {listeners[name] = fn;},
   };
@@ -70,6 +77,17 @@ const android = app({userAgent: 'Android'}); android.node('#install-app').click(
 assert.match(android.html(), /Chrome.*startskärmen/);
 const desktop = app(); desktop.node('#install-app').click();
 assert.match(desktop.html(), /Chrome eller Edge/);
+assert.match(desktop.html(), /data-install-platform="desktop" aria-pressed="true"/);
+assert.match(desktop.html(), /data-install-platform="ios" aria-pressed="false"/);
+desktop.node('ios').click();
+assert.match(desktop.node('#install-app-steps').innerHTML, /Safari.*Lägg till på hemskärmen/);
+assert.equal(desktop.node('ios')['aria-pressed'], 'true');
+assert.equal(desktop.node('desktop')['aria-pressed'], 'false');
+desktop.node('android').click();
+assert.match(desktop.node('#install-app-steps').innerHTML, /Chrome.*startskärmen/);
+assert.match(desktop.node('#install-app-tip').textContent, /telefon/);
+desktop.node('desktop').click();
+assert.match(desktop.node('#install-app-tip').textContent, /Dock/);
 assert.match(desktop.html(), /kan vara separata i appen och webbläsaren/);
 for (const [outcome, error, text] of [
   ['accepted', false, /sista steg/], ['dismissed', false, /avbröts/], ['accepted', true, /kunde inte öppnas/]
