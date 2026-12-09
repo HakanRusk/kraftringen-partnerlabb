@@ -1418,3 +1418,9 @@ Publiceringskvittens följer efter integration.
 
 
 Fortsättning 8 december: Håkan beställer sammanslaget gränssnitt och tjänstegruppering. Befintligt vattenfall återanvänds i översikt och säljyta; gemensamt periodfilter bevaras vid drilldown. Separata huvudfall för säljpartner/fastighetspartner samt kombinationsfall kontrolleras. CI på första kandidaten fann gamla browserförväntningar: saknad ordergenväg, dold mobilmeny och native Spara-dialog. Ordergenväg återinförd; beståndstest använder synlig dashboardlänk och Exceltest väljer den ordinarie nedladdningsvägen. Ny verifiering följer.
+
+
+## Publiceringskvittens · 8 december 2026 · version 49
+PR #140 integrerad som c45c68a50571709abcb1d258c608f8876fc88c00. CI 48037503148 godkänd på f2d2b95b161b6cd3f5ec71eb46aa60b4fb2e73f0: Node/DOM och samtliga Chromiumflöden. Lokalt 38 sviter och produktionsbygge godkända; verifierat periodbyte, vattenfall och ersättning i webbläsaren. De sista CI-rättningarna avsåg entydiga väljare för tjänsteavsnitt, sidhuvud och namngiven orderknapp.
+
+Sites version appgprj_6adb2c876a0c8191b1fa3c755a73f61a~appgver_66de8c4d301c8191a940389b9b36cd62 publicerad med deployment appgdep_6b17d9b15f748191be955494da584d92, status succeeded 2026-12-08T10:19:43.575891+00:00. Källa exakt GitHub-main c45c68a50571709abcb1d258c608f8876fc88c00; dist oförändrad mellan testad kandidat och merge. URL: https://kraftringen-partnerlabb-hakan.hakan-rusk.chatgpt.site. Befintlig custom-publik och extern visningsåtkomst bevarade. Inga verkliga affärsvillkor, integrationer eller kunddata införda.
