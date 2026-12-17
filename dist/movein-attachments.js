@@ -10,7 +10,8 @@
   let database;
   let generation = 0;
   const error = message => new Error(message);
-  const ownsPartner = partner => P.getPartner(partner)?.type === 'property' && (P.role === 'internal' || partner === P.partner);
+  const ownsPartner = partner => (P.testServices?.has(partner,'property') ?? P.getPartner(partner)?.type === 'property') &&
+    (P.role === 'internal' || (partner === P.partner && (P.demoMode || !P.testServices || P.testServices.right('move'))));
   const validMeta = meta => !!meta && typeof meta.id === 'string' && /^authority-[a-f0-9-]{36}$/i.test(meta.id) && meta.scope === scope && ownsPartner(meta.partner) && typeof meta.name === 'string' && meta.name.length > 0 && meta.name.length <= 180 && typeof meta.createdAt === 'string' && meta.createdAt.length <= 40 && !Number.isNaN(new Date(meta.createdAt).getTime()) && ['application/pdf', 'image/png', 'image/jpeg'].includes(meta.type) && Number.isInteger(meta.size) && meta.size > 0 && meta.size <= LIMIT;
   const fingerprint = meta => JSON.stringify([meta.scope, meta.partner, meta.name, meta.type, meta.size, meta.createdAt]);
   function openDatabase() {
@@ -111,7 +112,9 @@
     // A recovered draft or another case can share this local file. Unlinking
     // one reference must never delete the bytes needed by a registered case.
     const referenced = Array.isArray(P.state.moveins) && P.state.moveins.some(row => row && typeof row === 'object' && Array.isArray(row.authorityFiles) && row.authorityFiles.some(file => file && file.id === meta?.id && file.scope === meta?.scope));
-    return referenced ? false : remove(meta);
+    const contracted = P.state.moveinContracts?.partners?.[meta?.partner]?.cases?.some(c =>
+      c.authorityFiles?.some(f => f.id === meta.id && f.scope === meta.scope));
+    return referenced || contracted ? false : remove(meta);
   }
   async function download(meta) {
     const stored = await read(meta);

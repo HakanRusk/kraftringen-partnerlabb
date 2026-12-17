@@ -229,3 +229,12 @@
   .estate-building > summary { padding:16px; }
   .estate-units { padding:0 16px; }
 }
+
+.pi-contract-fields { display: grid; gap: 12px; margin-bottom: 16px; }
+.pi-contract-fields .field, .pi-contract-fields select, .pi-contract-fields input:not([type="checkbox"]) { min-width: 0; width: 100%; }
+.pi-row-content > div, .pi-contract-fields { min-width: 0; overflow-wrap: anywhere; }
+.pi-contract-fields small { color: var(--kf-navy-80); }
+
+#pi-examples { min-height: 44px; height: auto; white-space: normal; max-width: 100%; }
+.pi-contract-fields select, .pi-contract-fields input:not([type="checkbox"]) { font-size: 1rem; }
+.pi-preview-heading h2 { scroll-margin-top: 110px; }
