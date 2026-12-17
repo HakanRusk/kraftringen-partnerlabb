@@ -20,18 +20,110 @@
   function context(p){return {partner:p,owner:P.getPartner(p).name,userId:A.current().id,day:day(),registry:registry(p),tenants:tenants(p),newId:()=>P.newId(),resolvePrice:product=>{
     const v=P.commerce.resolve(p,'consumer',product,day(),'movein');if(!v.snapshot)throw Error(v.error||'Giltig tilldelad prisversion saknas.');return v.snapshot;
   }}}
-  function commit(cmd,p=partner()){
-    if(!see(p)||cmd.type==='register'&&!T.has(p,'property')||cmd.type==='step'&&!internal()&&cmd.step!=='registered')return {ok:false,message:'Åtkomst saknas för åtgärden.'};
-    if(!P.orderWorkspace.healthy())return {ok:false,message:'Orderregistret behöver kontrolleras.'};
+  // Samma transaktionsgräns för en beställning, en hel fil och ett enskilt besked.
+  function transact(p,mutate){
     const before=P.state;
     try{
+      if(!P.orderWorkspace.healthy())throw Error('Orderregistret behöver kontrolleras.');
       const ctx=context(p),next=copy(before);
       next.orderWorkspace=copy(P.orderWorkspace.data());
+      const result=mutate(next,ctx);
+      P.state=next;
+      if(!P.save())throw Error('Kunde inte spara. Kontrollera portalens sparbesked och ladda om vid flikkonflikt.');
+      return {ok:true,...result};
+    }catch(error){P.state=before;return {ok:false,message:error.message};}
+  }
+  function commit(cmd,p=partner()){
+    if(!see(p)||cmd.type==='register'&&!T.has(p,'property')||cmd.type==='step'&&!internal()&&cmd.step!=='registered')return {ok:false,message:'Åtkomst saknas för åtgärden.'};
+    return transact(p,(next,ctx)=>{
       const id=cmd.type==='register'?M.register(next,ctx,cmd):cmd.type==='step'?M.advance(next,ctx,cmd):null;
       if(!id)throw Error('Okänd åtgärd.');
-      P.state=next;if(!P.save())throw Error('Kunde inte spara. Kontrollera portalens sparbesked och ladda om vid flikkonflikt.');
-      return {ok:true,id};
-    }catch(error){P.state=before;return {ok:false,message:error.message};}
+      return {id};
+    });
+  }
+  const norm=v=>String(v||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('sv-SE');
+  const kinds=new Map([['Elnät och elhandel',['network','trade']],['Elnät',['network']],['Elhandel',['trade']]]);
+  const scopes=new Map([['Elnät och elhandel','both'],['Elhandel','trade']]);
+  function reviewRow(row,match){
+    const parts=kinds.get(row.parts),variant=scopes.get(row.scope),owner=match?.property?.networkOwner?.name;
+    const errors=[];
+    if(!row.apartment&&!match)errors.push('Ange lägenhetsnummer i Excel.');
+    if(row.moveDate<day())errors.push('Välj ett datum från affärsdagen '+day()+'.');
+    if(!/^\d{18}$/.test(row.point))errors.push('Ange anläggnings-ID som 18 siffror i en textcell.');
+    if(!owner&&!row.networkOwner)errors.push('Ange nätägare.');
+    if(owner&&row.networkOwner&&owner!==row.networkOwner)errors.push('Registrerad nätägare är '+owner+'.');
+    if(!parts)errors.push('Välj avtalsdelar.');
+    if(!variant||variant==='trade'&&parts?.includes('network'))errors.push('Kontrollera fullmaktens omfattning för valda avtalsdelar.');
+    let price='';
+    if(parts?.includes('trade')){
+      if(!M.products.includes(row.product))errors.push('Välj en elhandelsprodukt.');
+      else{
+        const {snapshot:v,error}=P.commerce.resolve(P.partner,'consumer',row.product,day(),'movein');
+        if(!v)errors.push(error||'Prisversion saknas.');
+        else price=v.listName+' v'+v.version+' · '+v.monthly+' kr/mån och '+v.markup+' öre/kWh inkl. moms. '+v.energy;
+      }
+    }
+    const cases=stored(P.partner).cases;
+    const duplicate=cases.some(c=>c.unit===match?.unit?.id&&c.moveDate===row.moveDate&&c.parts.some(k=>parts?.includes(k)));
+    if(cases.some(c=>c.point===row.point&&c.unit!==match?.unit?.id))errors.push('Anläggningen är kopplad till en annan lägenhet.');
+    return {errors,duplicate,price,parts,variant};
+  }
+  function importTenant(w,ctx,row){
+    const email=norm(row.email),same=t=>norm(t.email)===email;
+    const matches=w.customers.filter(c=>c.partner===ctx.partner&&same(c));
+    const fixture=M.fixtureTenants.find(same),customer=matches[0];
+    if(matches.length>1||customer&&customer.type!=='private'||[fixture,customer].some(t=>t&&norm(t.name)!==norm(row.name)))
+      throw Error('E-postadressen kan inte kopplas entydigt till hyresgästen. Kontrollera kundregistret.');
+    if(customer){
+      const key=fixture&&fixture.key===customer.identifier?fixture.key:'existing:'+customer.id;
+      return {key,existingId:customer.id,name:customer.name,email:customer.email};
+    }
+    return fixture?{...fixture,phone:row.phone}:{key:'K-'+ctx.newId(),name:row.name,email,phone:row.phone};
+  }
+  async function importRows(input,options,isCurrent){
+    const p=P.partner,user=A.current()?.id,at=day();
+    const allowed=()=>P.role==='partner'&&P.partner===p&&user&&user===A.current()?.id&&see(p)&&T.has(p,'property')&&at===day()&&isCurrent();
+    try{
+      if(!allowed())throw Error('Kontrollera partner, behörighet och affärsdatum.');
+      if(!Array.isArray(input)||!input.length||input.length>200||typeof options?.filename!=='string'||!/[.]xlsx$/i.test(options.filename)||options.filename.length>180||typeof options.batchId!=='string'||!options.batchId||options.batchId.length>100||/[\x00-\x1f\x7f]/.test(options.filename+options.batchId))
+        throw Error('Kontrollera importfilens namn och antal rader.');
+      const rows=copy(input),files=new Set(),a=P.moveinAttachments;
+      const used=[...(P.state.moveins||[]).filter(c=>c?.partner===p),...stored(p).cases];
+      for(const item of used)for(const meta of item.authorityFiles||[])if(meta?.id)files.add(meta.id);
+      for(const row of rows){
+        const fail=msg=>{throw Error('Rad '+row.rowNumber+' · '+msg)};
+        if(row.partner!==p||!Number.isInteger(row.rowNumber)||row.rowNumber<2||row.rowNumber>10000)fail('Kontrollera rad och partnerrum.');
+        if(row.checked!==true||!Array.isArray(row.authorityFiles)||!row.authorityFiles.length||row.authorityFiles.length>3)fail('Bifoga och kontrollera fullmakten för hyresgästen.');
+        for(const file of row.authorityFiles){
+          if(!allowed()||file.partner!==p||files.has(file.id)||!a.validMeta(file)||!await a.exists(file))fail('Fullmaktsfilen saknas, är redan använd eller hör till en annan arbetsyta. Bifoga filen igen.');
+          files.add(file.id);
+        }
+      }
+      if(!allowed())throw Error('Arbetsytan har ändrats. Granska importen igen.');
+      return transact(p,(next,ctx)=>{
+        const created=[];
+        for(const row of rows){
+          try{
+            const errors=P.propertyIntake.validate(row);
+            const match=P.estatePortfolio.classify(row,ctx.registry);
+            const check=reviewRow(row,match);
+            if(errors.length||check.errors.length)throw Error([...errors,...check.errors].join(' '));
+            if(check.duplicate||P.propertyIntake.hasLegacy(row))throw Error('Inflyttningen finns redan.');
+            if(row.authorityFiles.some(f=>!a.hasVerified(f)))throw Error('Kontrollera fullmaktsbilagorna igen.');
+            P.estatePortfolio.prepareUnit(row,ctx.registry);
+            const tenant=importTenant(next.orderWorkspace,ctx,row);
+            ctx.tenants=[tenant];
+            ctx.intake={intakeSource:'excel',intakeFilename:options.filename,intakeBatchId:options.batchId,
+              intakeRow:row.rowNumber,authorityFiles:row.authorityFiles,postcode:row.postcode,phone:row.phone};
+            const id=M.register(next,ctx,{unit:row.estateUnitId,tenant:tenant.key,start:row.moveDate,point:row.point,
+              networkOwner:row.networkOwner,parts:check.parts,product:row.product,variant:check.variant,checked:row.checked});
+            created.push(next.moveinContracts.partners[p].cases.find(c=>c.id===id));
+          }catch(error){throw Error('Rad '+row.rowNumber+' · '+error.message);}
+        }
+        (next.estateRegistry||={})[p]=window.EstateContracts.normalizeRegistry(ctx.registry,{partner:p,protectedUnits:ctx.registry.units.map(u=>u.id)});
+        return {created,saved:true};
+      });
+    }catch(error){return {ok:false,message:error.message};}
   }
   const opts=(rows,v)=>rows.map(([key,label])=>'<option value="'+e(key)+'" '+(key===v?'selected':'')+'>'+e(label)+'</option>').join('');
   const button=(act,id,title,kind='secondary')=>'<button type="button" class="btn btn-'+kind+'" data-mi="'+e(act)+'" data-mi-id="'+e(id)+'">'+e(title)+'</button>';
@@ -75,13 +167,13 @@
       const latest=o.statusHistory.at(-1),options=P.orderWorkspace.historical(o)?[]:Object.entries(M.transitions).filter(([dest,from])=>from.includes(o.status)&&(internal()||dest==='registered')&&(!['withdrawn','confirmed','active'].includes(dest)||dest==='withdrawn'&&day()<=o.withdrawalUntil||dest==='confirmed'&&day()>o.withdrawalUntil||dest==='active'&&day()>=o.startDate));
       const verbs={approved:'Godkänn underlag',rejected:'Avvisa',registered:'Lämna komplettering',needs_completion:'Begär komplettering',confirmation_sent:'Simulera bekräftelse',confirmed:'Registrera bindande',withdrawn:'Registrera ånger',active:'Simulera leveransstart'};
       return '<section><h3>'+e(M.names[o.contractKind])+' · '+e(M.labels[o.status]||o.status)+'</h3><p>'+e(o.id)+' · '+e(o.product)+' · '+e(o.supplier)+(o.linkedOrderId?' · Systerorder '+e(o.linkedOrderId):'')+'</p><p>Önskad start '+date(o.requestedStart)+(o.withdrawalUntil?' · Ångerfrist t.o.m. '+date(o.withdrawalUntil)+' · Planerad start '+date(o.startDate):'')+'</p>'+(latest.note?'<p>'+e(latest.note)+'</p>':'')+'<div class="hub-actions">'+options.map(([dest])=>action(dest,o.id,verbs[dest])).join('')+'</div><details><summary>Orderhistorik</summary><ul>'+o.statusHistory.map(h=>'<li>'+date(h.at)+' · '+e(M.labels[h.status])+(h.note?' · '+e(h.note):'')+'</li>').join('')+'</ul></details></section>';
-    }).join('')+'<h3>Kundhandlingar</h3><div class="hub-actions">'+r.documents.filter(d=>d.caseId===c.id&&d.at<=day()).map(d=>action('document',d.id,d.type==='receipt'?'Mottagningskvitto':'Bekräftelse · '+M.names[d.orders[0].contractKind])).join('')+'</div><p role="alert" data-mi-error hidden></p></details>';
+    }).join('')+(c.authorityFiles?.length?'<h3>Fullmakt</h3><p>Excel · rad '+e(c.intakeRow)+' · '+e(c.intakeFilename)+'</p><div class="hub-actions">'+c.authorityFiles.map(f=>action('attachment',f.id,'Ladda ned '+f.name)).join('')+'</div>':'')+'<h3>Kundhandlingar</h3><div class="hub-actions">'+r.documents.filter(d=>d.caseId===c.id&&d.at<=day()).map(d=>action('document',d.id,d.type==='receipt'?'Mottagningskvitto':'Bekräftelse · '+M.names[d.orders[0].contractKind])).join('')+'</div><p role="alert" data-mi-error hidden></p></details>';
   }
   function render(){
     const p=partner();if(!see(p))return '<div class="ow-page"><h1>Inflyttningsservice</h1><p>Inga tillgängliga partnerrum för inflyttningsservice.</p></div>';
     if(lastRoom!==p||scopedUser!==A.current().id){selectedUnit='';lastRoom=p;scopedUser=A.current().id;}
     const cases=stored(p).cases.filter(c=>c.createdAt<=day());
-    return '<div class="ow-page"><header><span class="eyebrow">'+e(P.getPartner(p).name)+'</span><h1>Inflyttningsservice</h1><p>Affärsdatum '+date(day())+' · Fiktiva beställningar och kundhandlingar.</p></header>'+(internal()?field('Partnerrum','<select data-mi-room>'+opts(rooms().map(g=>[g.id,g.name]),p)+'</select>'):'')+(!internal()&&T.has(p,'property')?box('Ny inflyttning',picker(p,context(p))):'')+(internal()?'<p class="muted">Handlägg ordrarna nedan. Administratören kan flytta portalens gemensamma affärsdatum under Testdata &amp; affärsdatum.</p>':'')+box('Registrerade inflyttningar',cases.length?cases.slice().reverse().map(c=>card(p,c)).join(''):'<p>Inga avtalsbeställningar i detta partnerrum.</p>')+'</div>';
+    return '<div class="ow-page"><header><span class="eyebrow">'+e(P.getPartner(p).name)+'</span><h1>Inflyttningsservice</h1><p>Affärsdatum '+date(day())+' · Fiktiva beställningar och kundhandlingar.</p></header>'+(internal()?field('Partnerrum','<select data-mi-room>'+opts(rooms().map(g=>[g.id,g.name]),p)+'</select>'):'')+(!internal()&&T.has(p,'property')?box('Ny inflyttning','<p><button class="btn btn-secondary" data-go="property-import">Importera inflyttningar från Excel</button></p>'+picker(p,context(p))):'')+(internal()?'<p class="muted">Handlägg ordrarna nedan. Administratören kan flytta portalens gemensamma affärsdatum under Testdata &amp; affärsdatum.</p>':'')+box('Registrerade inflyttningar',cases.length?cases.slice().reverse().map(c=>card(p,c)).join(''):'<p>Inga avtalsbeställningar i detta partnerrum.</p>')+'</div>';
   }
   function openCase(id){const detail=Array.from(document.querySelectorAll('[data-mi-case]')).find(el=>el.dataset.miCase===id);if(detail){detail.open=true;detail.scrollIntoView?.({block:'nearest'});}}
   function bind(){
@@ -100,6 +192,11 @@
     view.querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>{
       if(!see(p))return;
       const step=b.dataset.mi,id=b.dataset.miId,cid=b.closest('[data-mi-case]')?.dataset.miCase;
+      if(step==='attachment'){
+        const file=stored(p).cases.find(c=>c.id===cid&&c.createdAt<=day())?.authorityFiles?.find(f=>f.id===id&&f.partner===p);
+        if(file)P.moveinAttachments.download(file).catch(error=>err(b.closest('[data-mi-case]'),error.message));
+        return;
+      }
       if(step==='document'){
         const d=stored(p).documents.find(x=>x.id===id&&x.at<=day());if(d)P.openDialog('Kundhandling',receipt(d));return;
       }
@@ -110,6 +207,6 @@
       submit();
     });
   }
-  P.moveinContracts={commit,openUnit(id){const p=partner();if(!see(p))return;lastRoom=p;scopedUser=A.current().id;selectedUnit=id;P.go('movein-contracts');}};
+  P.moveinContracts={commit,importRows,reviewRow,openCase(id){P.go('movein-contracts');openCase(id);},openUnit(id){const p=partner();if(!see(p))return;lastRoom=p;scopedUser=A.current().id;selectedUnit=id;P.go('movein-contracts');}};
   P.register('movein-contracts',{render,bind});
 })();

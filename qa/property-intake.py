@@ -160,6 +160,93 @@ async def open_case(test, rid, internal=False):
         await test.page.locator(f'[data-movein-detail="{rid}"]').first.click()
 
 
+async def excel_checks(test):
+    page = test.page
+    await test.view('estate1', 'property-import')
+    before = await test.state()
+    old = before['moveins']
+    counts = await page.evaluate('''() => {
+        const w=Portal.orderWorkspace.data();return [w.customers.length,w.orders.length]
+    }''')
+    async with page.expect_download() as event:
+        await page.locator('#pi-template').click()
+    download = await event.value
+    template = OUT / 'downloaded-template.xlsx'
+    await download.save_as(str(template))
+    with zipfile.ZipFile(template) as archive:
+        template_entries = set(archive.namelist())
+    test.good('Excel-mallen är en riktig XLSX-arbetsbok', download.suggested_filename.endswith('.xlsx') and 'xl/workbook.xml' in template_entries and 'xl/worksheets/sheet1.xml' in template_entries)
+    before_excel = len((await test.state())['moveins'])
+    await page.locator('#pi-excel-file').set_input_files(str(template))
+    await page.locator('.pi-import-row').nth(1).wait_for()
+    test.good('Excel visas för granskning innan registrering', await page.locator('.pi-import-row').count() == 2 and len((await test.state())['moveins']) == before_excel)
+    await page.locator('#pi-authority-0').set_input_files(pdf_file('kim-fullmakt.pdf', PDF_A))
+    await page.locator('[data-pi-download="0"][data-pi-row="0"]').wait_for()
+    await page.locator('#pi-authority-1').set_input_files(pdf_file('robin-fullmakt.pdf', PDF_B))
+    await page.locator('[data-pi-download="0"][data-pi-row="1"]').wait_for()
+    await page.locator('#pi-import-confirm').check()
+    await page.locator('#pi-import-save').click()
+    await page.locator('.pi-error').wait_for()
+    test.good('bifogade filer utan granskning räcker inte', 'Rad 2' in await page.locator('.pi-error').inner_text() and (await test.state()).get('moveinContracts') == before.get('moveinContracts'))
+    for i in [0,1]:
+        await page.locator(f'#pi-checked-{i}').check()
+    for width in [320,390,768,1440]:
+        await page.set_viewport_size({'width':width,'height':920})
+        await test.nooverflow(f'Excelgranskning med bilagor vid {width}px')
+    await page.locator('#pi-import-save').click()
+    await page.locator('.pi-success').wait_for()
+    after = await test.state()
+    room = after['moveinContracts']['partners']['estate1']
+    kim, robin = room['cases'][-2:]
+    w = after['orderWorkspace']
+    test.good('två inflyttningar ger två kunder och fyra ordrar utan nya serviceärenden', after['moveins']==old and [len(w['customers']), len(w['orders'])]==[counts[0]+2,counts[1]+4])
+    for case in [kim,robin]:
+        orders=[o for o in w['orders'] if o.get('sourceMoveinId')==case['id']]
+        test.good('rätt kund, systerorder och kvitto för rad '+str(case['intakeRow']), len(orders)==2 and {o['contractKind'] for o in orders}=={'trade','network'} and all(o['customerId']==case['customerId'] and o['linkedOrderId']==orders[1-i]['id'] for i,o in enumerate(orders)) and sum(doc['caseId']==case['id'] and doc['type']=='receipt' for doc in room['documents'])==1)
+    await page.locator('[data-pi-records]').click()
+    test.good('båda bilagorna kan nås på beställningarna', await page.locator('[data-mi="attachment"]').count()==2)
+    kim_bytes, kim_name = await test.download_meta(kim['authorityFiles'][0], 'excel-kim.pdf')
+    robin_bytes, robin_name = await test.download_meta(robin['authorityFiles'][0], 'excel-robin.pdf')
+    test.good('varje Excel-rad behåller rätt fullmakt och filinnehåll', kim_bytes == PDF_A and robin_bytes == PDF_B and kim_name == 'kim-fullmakt.pdf' and robin_name == 'robin-fullmakt.pdf' and kim['authorityFiles'][0]['id'] != robin['authorityFiles'][0]['id'])
+    await page.reload(wait_until='networkidle')
+    test.good('Excel-radernas fullmakter består efter omladdning', await test.attachment_exists(kim['authorityFiles'][0]) and await test.attachment_exists(robin['authorityFiles'][0]))
+    await page.evaluate('Portal.propertyIntake.open("import","estate1")')
+    await page.locator('#pi-excel-file').set_input_files(str(template))
+    await page.locator('.pi-import-row').nth(1).wait_for()
+    test.good('samma Excel-fil visar dubbletter och kan inte skapa igen', await page.locator('.pi-row-invalid').count() == 2 and await page.locator('#pi-import-save').is_disabled() and (await test.state())['orderWorkspace']==w)
+    await page.evaluate('Portal.propertyIntake.clearDrafts();Portal.propertyIntake.open("import","estate1")')
+    future = await page.evaluate('MoveInContractModel.plus(Portal.commerce.date(),42)')
+    invalid_rows = [
+        ['Testgatan 9', '1001', '222 22', 'Lund', future, '', 'valid@hyresgast.example', ''],
+        ['Testgatan 9', '1001', '222 22', 'Lund', future, 'Giltig QA', 'valid@hyresgast.example', ''],
+        ['Testgatan 10', '1002', '222 22', 'Lund', '2026-02-30', 'Ogiltig QA', 'invalid@hyresgast.example', ''],
+        ['Testgatan 9', '1001', '222 22', 'Lund', future, 'Dubblett QA', 'valid@hyresgast.example', ''],
+    ]
+    extra = ['Anläggnings-ID','Elnätsägare','Avtalsdelar','Elhandelsprodukt','Fullmakt']
+    for row in invalid_rows:
+        row.extend(['735999000000000398','Testnät AB','Elnät','','Elnät och elhandel'])
+    await page.locator('#pi-excel-file').set_input_files(xlsx_file('kontrollrader.xlsx', workbook(HEADERS + extra, invalid_rows)))
+    await page.locator('.pi-import-row').nth(3).wait_for()
+    test.good('en felaktig rad blockerar inte en senare korrigerad rad', not await page.locator('[data-pi-select="1"]').is_disabled() and await page.locator('[data-pi-select="1"]').is_checked())
+    test.good('ogiltiga datum och interna dubbletter markeras och spärras', await page.locator('.pi-row-invalid').count() == 3 and await page.locator('[data-pi-select="0"]').is_disabled() and await page.locator('[data-pi-select="2"]').is_disabled() and await page.locator('[data-pi-select="3"]').is_disabled())
+    await page.locator('#pi-authority-1').set_input_files(pdf_file())
+    await page.locator('#pi-checked-1').check()
+    await page.locator('#pi-import-confirm').check()
+    await page.locator('#pi-import-save').click()
+    await page.locator('.pi-success').wait_for()
+    updated = await test.state()
+    last = updated['moveinContracts']['partners']['estate1']['cases'][-1]
+    test.good('endast vald giltig nätorder registreras', len(updated['orderWorkspace']['orders'])==len(w['orders'])+1 and last['parts']==['network'] and last['authority']['principalName']=='Giltig QA' and updated['moveins']==old)
+    await page.evaluate('Portal.propertyIntake.clearDrafts();Portal.propertyIntake.open("import","estate1")')
+    before_invalid = len((await test.state())['moveins'])
+    await page.locator('#pi-excel-file').set_input_files(xlsx_file('trasig.xlsx', b'not an OOXML workbook'))
+    await page.locator('.pi-error').wait_for()
+    test.good('trasig XLSX ger läsfel och skapar inget underlag', 'kunde inte läsas' in await page.locator('.pi-error').inner_text() and len((await test.state())['moveins']) == before_invalid)
+    await page.locator('#pi-excel-file').set_input_files(xlsx_file('saknad-kolumn.xlsx', workbook(['Adress'], [['Testvägen 1']])))
+    await page.locator('.pi-error').wait_for()
+    test.good('saknade Excel-kolumner ger begripligt fel utan registrering', 'Kolumner saknas' in await page.locator('.pi-error').inner_text() and len((await test.state())['moveins']) == before_invalid)
+
+
 async def service_checks(test):
     await test.fresh()
     page = test.page
@@ -241,63 +328,7 @@ async def service_checks(test):
     await page.reload(wait_until='networkidle')
     test.good('handläggning och återkoppling består efter omladdning', (await test.row(rid))['handoverStatus'] == 'confirmed')
 
-    # A real downloaded .xlsx template enters the actual preview workflow.
-    await page.evaluate('Portal.propertyIntake.open("import","estate1")')
-    async with page.expect_download() as event:
-        await page.locator('#pi-template').click()
-    download = await event.value
-    template = OUT / 'downloaded-template.xlsx'
-    await download.save_as(str(template))
-    with zipfile.ZipFile(template) as archive:
-        template_entries = set(archive.namelist())
-    test.good('Excel-mallen är en riktig XLSX-arbetsbok', download.suggested_filename.endswith('.xlsx') and 'xl/workbook.xml' in template_entries and 'xl/worksheets/sheet1.xml' in template_entries)
-    before_excel = len((await test.state())['moveins'])
-    await page.locator('#pi-excel-file').set_input_files(str(template))
-    await page.locator('.pi-import-row').nth(1).wait_for()
-    test.good('Excel visas för granskning innan registrering', await page.locator('.pi-import-row').count() == 2 and len((await test.state())['moveins']) == before_excel)
-    await page.locator('#pi-authority-0').set_input_files(pdf_file('kim-fullmakt.pdf', PDF_A))
-    await page.locator('[data-pi-download="0"][data-pi-row="0"]').wait_for()
-    await page.locator('#pi-authority-1').set_input_files(pdf_file('robin-fullmakt.pdf', PDF_B))
-    await page.locator('[data-pi-download="0"][data-pi-row="1"]').wait_for()
-    await page.locator('#pi-import-confirm').check()
-    await page.locator('#pi-import-save').click()
-    await page.locator('.pi-success').wait_for()
-    excel_rows = [row for row in (await test.state())['moveins'] if row.get('intakeSource') == 'excel']
-    test.good('Excel skapar två separata serviceunderlag', len(excel_rows) == 2 and all(row['handoverStatus'] == 'draft' and not row['authorityDemo'] for row in excel_rows))
-    kim = next(row for row in excel_rows if row['name'] == 'Kim Exempel')
-    robin = next(row for row in excel_rows if row['name'] == 'Robin Exempel')
-    kim_bytes, kim_name = await test.download_meta(kim['authorityFiles'][0], 'excel-kim.pdf')
-    robin_bytes, robin_name = await test.download_meta(robin['authorityFiles'][0], 'excel-robin.pdf')
-    test.good('varje Excel-rad behåller rätt fullmakt och filinnehåll', kim_bytes == PDF_A and robin_bytes == PDF_B and kim_name == 'kim-fullmakt.pdf' and robin_name == 'robin-fullmakt.pdf' and kim['authorityFiles'][0]['id'] != robin['authorityFiles'][0]['id'])
-    await page.reload(wait_until='networkidle')
-    test.good('Excel-radernas fullmakter består efter omladdning', await test.attachment_exists(kim['authorityFiles'][0]) and await test.attachment_exists(robin['authorityFiles'][0]))
-    await page.evaluate('Portal.propertyIntake.open("import","estate1")')
-    await page.locator('#pi-excel-file').set_input_files(str(template))
-    await page.locator('.pi-import-row').nth(1).wait_for()
-    test.good('samma Excel-fil visar dubbletter och kan inte skapa igen', await page.locator('.pi-row-invalid').count() == 2 and await page.locator('#pi-import-save').is_disabled() and len((await test.state())['moveins']) == before_excel + 2)
-    await page.evaluate('Portal.propertyIntake.clearDrafts();Portal.propertyIntake.open("import","estate1")')
-    invalid_rows = [
-        ['Testgatan 9', '1001', '222 22', 'Lund', '2026-11-22', '', 'valid@hyresgast.example', ''],
-        ['Testgatan 9', '1001', '222 22', 'Lund', '2026-11-22', 'Giltig QA', 'valid@hyresgast.example', ''],
-        ['Testgatan 10', '1002', '222 22', 'Lund', '2026-02-30', 'Ogiltig QA', 'invalid@hyresgast.example', ''],
-        ['Testgatan 9', '1001', '222 22', 'Lund', '2026-11-22', 'Dubblett QA', 'valid@hyresgast.example', ''],
-    ]
-    await page.locator('#pi-excel-file').set_input_files(xlsx_file('kontrollrader.xlsx', workbook(HEADERS, invalid_rows)))
-    await page.locator('.pi-import-row').nth(3).wait_for()
-    test.good('en felaktig rad blockerar inte en senare korrigerad rad', not await page.locator('[data-pi-select="1"]').is_disabled() and await page.locator('[data-pi-select="1"]').is_checked())
-    test.good('ogiltiga datum och interna dubbletter markeras och spärras', await page.locator('.pi-row-invalid').count() == 3 and await page.locator('[data-pi-select="0"]').is_disabled() and await page.locator('[data-pi-select="2"]').is_disabled() and await page.locator('[data-pi-select="3"]').is_disabled())
-    await page.locator('#pi-import-confirm').check()
-    await page.locator('#pi-import-save').click()
-    await page.locator('.pi-success').wait_for()
-    test.good('endast uttryckligen valda giltiga Excel-rader registreras', len((await test.state())['moveins']) == before_excel + 3 and not any(row['name'] in ['Ogiltig QA', 'Dubblett QA'] for row in (await test.state())['moveins']))
-    await page.evaluate('Portal.propertyIntake.open("import","estate1")')
-    before_invalid = len((await test.state())['moveins'])
-    await page.locator('#pi-excel-file').set_input_files(xlsx_file('trasig.xlsx', b'not an OOXML workbook'))
-    await page.locator('.pi-error').wait_for()
-    test.good('trasig XLSX ger läsfel och skapar inget underlag', 'kunde inte läsas' in await page.locator('.pi-error').inner_text() and len((await test.state())['moveins']) == before_invalid)
-    await page.locator('#pi-excel-file').set_input_files(xlsx_file('saknad-kolumn.xlsx', workbook(['Adress'], [['Testvägen 1']])))
-    await page.locator('.pi-error').wait_for()
-    test.good('saknade Excel-kolumner ger begripligt fel utan registrering', 'Kolumner saknas' in await page.locator('.pi-error').inner_text() and len((await test.state())['moveins']) == before_invalid)
+    await excel_checks(test)
     await open_manual(test)
     await page.locator('#pi-authority-manual').set_input_files(pdf_file('felaktig.pdf', b'not a PDF'))
     await page.locator('.pi-error').wait_for()
@@ -314,7 +345,7 @@ async def service_checks(test):
             await test.nooverflow(f'{route} vid {width}px')
             if route in ['property-intake', 'property-manual']:
                 await test.shot(f'intake-{route}-{width}.png')
-        await open_case(test, kim['id'])
+        await open_case(test, rid)
         await test.nooverflow(f'partnerns bilagedialog vid {width}px')
         await test.shot(f'intake-partner-dialog-{width}.png')
         await open_case(test, rid, internal=True)
@@ -322,7 +353,7 @@ async def service_checks(test):
         await test.shot(f'intake-internal-dialog-{width}.png')
         await page.locator('#close-dialog').click()
     current = await test.state()
-    test.good('inflyttningskedjan skapar inga säljposter, avtal eller kickback', all(len(current[key]) == count for key, count in counters.items()) and await test.finance() == base_finance)
+    test.good('registrering ändrar inte äldre säljposter eller intjänad ersättning', all(len(current[key]) == count for key, count in counters.items()) and await test.finance() == base_finance)
     await page.set_viewport_size({'width': 1440, 'height': 1000})
     sales_before = await page.evaluate('JSON.stringify({records:Portal.state.records,offers:Portal.state.offers,consumerSales:Portal.state.consumerSales,businessDetails:Portal.state.businessDetails})')
     # Sales work now happens outside Partnerlabb. Regression follows each
@@ -508,12 +539,15 @@ async def integrity_checks(test):
 async def run(suite='all'):
     OUT.mkdir(parents=True, exist_ok=True)
     async with async_playwright() as pw:
-        executable = shutil.which('chromium') or shutil.which('chromium-browser')
-        if not executable:
-            raise RuntimeError('An existing Chromium installation is required for browser QA.')
+        executable = None if pathlib.Path(pw.chromium.executable_path).exists() else shutil.which('chromium') or shutil.which('chromium-browser')
+        if not executable and not pathlib.Path(pw.chromium.executable_path).exists():
+            raise RuntimeError('Installera Chromium med python -m playwright install chromium.')
         browser = await pw.chromium.launch(executable_path=executable, headless=True, args=['--no-sandbox'])
         test = Suite(browser)
         try:
+            if suite == 'excel':
+                await test.fresh()
+                await excel_checks(test)
             if suite in ['all', 'service']:
                 await service_checks(test)
             if suite in ['all', 'drafts']:
@@ -538,7 +572,7 @@ async def run(suite='all'):
 def main(suite=None):
     if suite is None:
         parser = argparse.ArgumentParser(description=__doc__)
-        parser.add_argument('--suite', choices=['all', 'service', 'drafts', 'demo', 'integrity'], default='all')
+        parser.add_argument('--suite', choices=['all', 'excel', 'service', 'drafts', 'demo', 'integrity'], default='all')
         suite = parser.parse_args().suite
     asyncio.run(run(suite))
 

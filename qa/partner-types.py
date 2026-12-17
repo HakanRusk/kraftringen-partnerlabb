@@ -192,24 +192,36 @@ async def property_checks(test):
     await test.view(other, 'property-registrations')
     test.good('annan fastighetspartners arbetsyta saknar både ärendet och bilagan', await page.locator('[data-movein-detail]').count() == 0 and not await test.attachment_exists(meta))
 
-    # A genuine new-partner Excel row is saved separately, with its own PDF.
-    await page.evaluate('(id)=>Portal.propertyIntake.open("import",id)', partner)
-    payload = [['QA Excelgatan 20', '1002', '222 22', 'Lund', '2026-11-22', 'QA Excel inflyttare', 'excel@hyresgast.example', '']]
-    await page.locator('#pi-excel-file').set_input_files(xlsx_file('qa-nya-fastigheter.xlsx', workbook(HEADERS, payload)))
+    # No retail price list is assumed for a new partner. Exercise a network order.
+    await test.view(partner, 'property-import')
+    day = await page.evaluate('Portal.commerce.date()')
+    headers = HEADERS + ['Anläggnings-ID', 'Elnätsägare', 'Avtalsdelar', 'Fullmakt']
+    payload = [['QA Excelgatan 20', '1002', '222 22', 'Lund', day, 'QA Excel inflyttare',
+                'excel@hyresgast.example', '', '735999000000000320', 'QA Testnät AB', 'Elnät', 'Elnät och elhandel']]
+    await page.locator('#pi-excel-file').set_input_files(xlsx_file('qa-nya-fastigheter.xlsx', workbook(headers, payload)))
     await page.locator('.pi-import-row').wait_for()
     await page.locator('#pi-authority-0').set_input_files(pdf_file('qa-excel-fullmakt.pdf'))
     await page.locator('[data-pi-download="0"][data-pi-row="0"]').wait_for()
+    await page.locator('#pi-checked-0').check()
     await page.locator('#pi-import-confirm').check()
     await page.locator('#pi-import-save').click()
     await page.locator('.pi-success').wait_for()
-    own = [row for row in (await test.state())['moveins'] if row['partner'] == partner]
-    test.good('ny fastighetspartners Excel-väg sparar egen inflyttning med rätt fullmakt', len(own) == 2 and any(row['name'] == 'QA Excel inflyttare' and row['intakeSource'] == 'excel' and row['handoverStatus'] == 'draft' and row['authorityFiles'][0]['partner'] == partner for row in own))
+    state = await test.state()
+    own = [row for row in state['moveins'] if row['partner'] == partner]
+    case, = state['moveinContracts']['partners'][partner]['cases']
+    order, = [o for o in state['orderWorkspace']['orders'] if o.get('sourceMoveinId') == case['id']]
+    attachment, = case['authorityFiles']
+    test.good('Excel ger en egen nätorder med rätt fullmakt och bevarar äldre serviceärende',
+              [r['id'] for r in own] == [rid] and case['intakeSource'] == 'excel'
+              and order['contractKind'] == 'network' and order['customerId'] == case['customerId']
+              and order['partner'] == attachment['partner'] == partner
+              and attachment['name'] == 'qa-excel-fullmakt.pdf' and await test.attachment_exists(attachment))
     await route(test, 'property-results')
-    test.good('två lokala serviceunderlag blir varken två elhandelskunder eller kickback', await page.locator('.hub-metrics div').filter(has_text='Registrerade serviceärenden').locator('dd').inner_text() == '2' and await page.locator('[data-property-result="customers"],[data-property-result="settled"]').count() == 0)
+    test.good('nätordern ger varken extra serviceärende eller kickback', await page.locator('.hub-metrics div').filter(has_text='Registrerade serviceärenden').locator('dd').inner_text() == '1' and await page.locator('[data-property-result="customers"],[data-property-result="settled"]').count() == 0)
     after = await counts(page)
     test.good('manuell registrering, Excel och förmedling bevarar alla tidigare affärsresultat', all(after[key] == base[key] for key in ['records', 'offers', 'consumerSales', 'kickback', 'result']))
     await page.reload(wait_until='networkidle')
-    test.good('ny partners resultatvy förblir separat från lokala serviceärenden efter reload', await page.locator('.hub-metrics div').filter(has_text='Registrerade serviceärenden').locator('dd').inner_text() == '2' and await page.locator('[data-property-result="customers"],[data-property-result="settled"]').count() == 0)
+    test.good('ny partners resultatvy förblir separat från lokala serviceärenden efter reload', await page.locator('.hub-metrics div').filter(has_text='Registrerade serviceärenden').locator('dd').inner_text() == '1' and await page.locator('[data-property-result="customers"],[data-property-result="settled"]').count() == 0)
     return partner
 
 

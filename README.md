@@ -88,7 +88,10 @@ Operativa datum och bokföringsfält använder fortfarande sina datumfält.
 
 ## Nytt orderförslag att prova
 
-Välj ett fiktivt demokonto på startsidan. Fyra roller finns: Kraftringens
+Välj **Prova portalen med testanvändare** under **Logga in** och öppna ett
+fiktivt konto. **Till inloggningen** tar dig tillbaka utan att välja konto.
+Du kan även ange testadressen och demolösenordet `demo` på startsidan.
+För orderförslaget finns fyra roller. De är Kraftringens
 administratör och handläggare samt partnerns säljledare och säljare.
 Säljaren ser sina egna ordrar/resultat och partnerns gemensamma kunder.
 Säljledaren väljer en, flera eller alla säljare och kan rätta/omfördela ordrar.
@@ -422,16 +425,16 @@ Kraftringens administratör styr funktionen per partner under Samarbete & produk
 Partnerkonton delar fem menyingångar. Tjänster visar partnerns tilldelade
 säljinriktningar och aktiverade fastighetsfunktion. Under Fastigheter finns
 Översikt, Fastighetsbestånd och Ärenden. Inflyttning från startsidan och
-lägenheten använder samma registrering. Excelimportens serviceunderlag har
-kvar sin tidigare handläggning. Under Partners → Tjänster kan Kraftringen
+lägenheten använder samma registrering. Äldre serviceunderlag från Excel har
+kvar sin tidigare handläggning. Nya rader går till Inflyttningsservice. Under Partners → Tjänster kan Kraftringen
 förhandsvisa den valda partnerns arbetsyta.
 
 ### Fastighetspartnerns huvudflöde
 Översikten visar Mina fastigheter för fastighetspartner med aktiverad funktion.
 Sök bostad eller öppna en fastighet. Anmäl inflyttning förifyller bostaden och
 använder det befintliga flödet för fullmaktsbilagor. Excel matchar befintliga
-bostäder och skapar nya fastigheter/lägenheter tillsammans med underlagen efter
-granskningssteget. Manuellt underlag utan lägenhetsnummer kan fortfarande sparas,
+bostäder och sparar nya fastigheter, lägenheter och avtalsbeställningar i samma steg
+efter granskningen. Manuellt underlag utan lägenhetsnummer kan fortfarande sparas,
 men kopplas inte till beståndet. Äldre ärenden och demoavtal bevaras.
 Visningsel registrerar en lokal beställning med fastighetsägaren som betalare för
 både nät och handel; inga verkliga avtal eller nätåtgärder utförs. CRM-läsmodellen
@@ -528,6 +531,23 @@ Vid demoinloggningen finns också en fristående övningsportal. Dess funktionsk
 och tolv kontroller nås via Kim Admin. Övningen återställs vid omladdning.
 Ordinarie partnerrum använder den befintliga lokala sparningen. Individuella
 rättigheter är demobehörigheter i webbläsaren.
+
+### Excel till Inflyttningsservice
+
+Välj Lo Förvaltare → Inflyttningsservice → Importera inflyttningar från Excel.
+Knappen **Prova med två inflyttningar** hos Exempelfastigheter öppnar Excelmallen
+med två fiktiva PDF-bilagor när inget utkast finns. Inget registreras vid öppning.
+Mallen har två fiktiva rader med datum relativt affärsdagen. Skriv anläggnings-ID
+som text med 18 siffror. Komplettera avtalsdelar, produkt, nätägare och fullmaktens
+omfattning i granskningen vid behov. Bifoga och kontrollera testfullmakten per rad.
+Endast valda giltiga rader ingår. Om någon av dem inte kan registreras sparas
+inga beställningar i urvalet. Övriga rader finns kvar som utkast i fliken.
+
+Inom samma partner återanvänds en entydig privatkund med samma fiktiva e-post
+och namn. Motstridiga kunduppgifter stoppar importen. Testbilagor finns i IndexedDB.
+Befintliga serviceärenden konverteras inte. Den separata guiden ?demo=inflyttning
+har kvar sitt isolerade serviceflöde. Inga verkliga utskick görs vid Excelimport.
+Kör node qa/excel-contracts.mjs och python qa/property-intake.py --suite excel.
 
 ## Testklocka för order och rapporter
 

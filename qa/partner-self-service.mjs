@@ -37,7 +37,10 @@ const fail=P.moveinService.createPartnerRecords([{...input,address:'Annan 2'}],{
 run('property-intake');
 let html=P.routes['property-manual'].render();assert.match(html,/<option selected>Kvartspris/);
 P.propertyDefaults.set('Opti');html=P.routes['property-manual'].render();assert.match(html,/<option selected>Kvartspris/);
-html=P.routes['property-import'].render();assert.match(html,/<option selected>Opti/);
+html=P.routes['property-import'].render();
+assert.match(html,/id="pi-excel-file"/);
+assert.doesNotMatch(html,/id="intake-product"/);
+assert.equal(P.propertyDefaults.get(),'Opti');
 session.set(P.propertyIntake.draftPrefix+'estate2:manual',JSON.stringify({version:1,partner:'estate2',mode:'manual',fields:{address:'',postcode:'',city:'',moveDate:'',name:'',email:''},authorityFiles:[]}));
 P.partner='estate2';html=P.routes['property-manual'].render();assert.match(html,/Inget tidigare val/);
 console.log('PASS own reports, filters, facts/videos, default isolation, draft snapshots, old drafts, duplicate and storage rollback');

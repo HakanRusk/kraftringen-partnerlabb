@@ -63,20 +63,25 @@
     must(parts.length&&Array.isArray(cmd.parts)&&parts.length===cmd.parts.length,'Välj elnät, elhandel eller båda.');
     const product=parts.includes('trade')?cmd.product:'';
     const leaseId=JSON.stringify([ctx.partner,unit.id,tenant.key]);
-    const prior=r.cases.find(c=>c.leaseId===leaseId);
+    const prior=r.cases.find(c=>c.leaseId===leaseId || (tenant.existingId && c.customerId===tenant.existingId && c.unit===unit.id));
     if(prior){
+      must(!ctx.intake,'Hyresförhållandet har redan en beställning. Öppna den i Inflyttningsservice.');
       must(prior.moveDate===cmd.start&&prior.product===product&&prior.point===cmd.point&&prior.variant===cmd.variant&&prior.parts.join()===parts.join(),
         'Det finns redan en annan beställning för hyresförhållandet. Öppna den i ärendelistan.');
       return prior.id;
     }
     must(C.date(cmd.start)&&cmd.start>=ctx.day,'Ange ett giltigt startdatum från affärsdagen.');
     must(!r.cases.some(c=>c.unit===unit.id&&c.moveDate===cmd.start&&c.parts.some(k=>parts.includes(k))),'En avtalsdel är redan beställd för lägenheten och startdatumet.');
+    must(!r.cases.some(c=>c.point===cmd.point&&c.unit!==unit.id),'Anläggnings-ID hör redan till en annan lägenhet.');
+    must(!r.cases.some(c=>c.point!==cmd.point&&c.unit===unit.id),'Lägenheten har redan ett annat anläggnings-ID.');
     const networkOwner=building.networkOwner?.name||cmd.networkOwner?.trim();
     must(nonempty(networkOwner),'Komplettera den fiktiva nätägaren för fastigheten.');
+    must(!ctx.intake||!cmd.networkOwner||networkOwner===cmd.networkOwner,'Nätägaren stämmer inte med fastigheten.');
     const a=fullmakt(ctx,cmd,tenant,leaseId);
     const c={id:'INF-'+ctx.newId(),partner:ctx.partner,unit:unit.id,estateUnitId:unit.id,leaseId,tenantKey:tenant.key,point:cmd.point,
       landlord:ctx.owner,address:building.address,apartment:unit.number,city:building.city,networkOwner,product,parts,variant:cmd.variant,
       moveDate:cmd.start,createdAt:ctx.day,authority:a,orderIds:{}};
+    if(ctx.intake)Object.assign(c,copy(ctx.intake));
     checkAuthority(a,c,ctx.day);
     const snap=product?ctx.resolvePrice(product):null;
     const w=s.orderWorkspace;
@@ -84,7 +89,7 @@
     must(matches.length<=1,'Flera testkunder har samma identifierare. Utred kundkopplingen.');
     let customer=matches[0];
     must(!customer||customer.type==='private'&&customer.name===tenant.name&&customer.email===tenant.email,'Kundregistret och testfullmakten har olika kunduppgifter. Kontrollera kundkopplingen.');
-    if(!customer){customer={id:'customer-'+ctx.newId(),partner:ctx.partner,type:'private',identifier:tenant.key,name:tenant.name,email:tenant.email,phone:'',postalAddress:'',visitAddress:'',createdAt:ctx.day};w.customers.push(customer)}
+    if(!customer){customer={id:'customer-'+ctx.newId(),partner:ctx.partner,type:'private',identifier:tenant.key,name:tenant.name,email:tenant.email,phone:tenant.phone||'',postalAddress:'',visitAddress:'',createdAt:ctx.day};w.customers.push(customer)}
     c.customerId=customer.id;
     for(const k of parts)c.orderIds[k]=(k==='trade'?'EH-':'EN-')+ctx.newId();
     for(const kind of parts){
@@ -96,7 +101,7 @@
         termType:'rolling',termMonths:'',priceListId:tariff.listId,priceSnapshot:copy(tariff),facilities:[{installationId:cmd.point,annualKwh:'',area:'SE4',network:networkOwner,profile:Array(12).fill('')}],events:[]};
       w.orders.push(o);
     }
-    if(!building.networkOwner?.name){const updated=copy(registry);updated.buildings.find(b=>b.id===building.id).networkOwner={name:networkOwner,source:'fictional',updatedAt:ctx.day+'T12:00:00Z'};(s.estateRegistry||={})[ctx.partner]=updated;}
+    if(!building.networkOwner?.name){const updated=copy(registry);updated.buildings.find(b=>b.id===building.id).networkOwner={name:networkOwner,source:'fictional',updatedAt:ctx.day+'T12:00:00Z'};(s.estateRegistry||={})[ctx.partner]=updated;ctx.registry=updated;}
     r.cases.push(c);capture(s,r,c,ctx.day,'receipt');return c.id;
   }
   function existingNetwork(s,ctx,c){

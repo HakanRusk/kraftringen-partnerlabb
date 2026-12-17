@@ -1,3 +1,36 @@
+# Gemensam integration av Excelimport och inloggning · 17 december 2026
+
+Utgångspunkt är GitHub-main beaa06128476ca5d0f9408f391946c3677359775
+och den privata publiceringen av Excelimporten i version 53, Sites-revision
+0c135bf76fc18156c14f085244d09673d9a5805b. Håkan har beställt synkronisering
+av Excelimporten till GitHub tillsammans med inloggningsrättningen.
+PR #64 ingår inte.
+
+Inloggningskortet har en knapp, ”Prova portalen med testanvändare”, med
+minst 44 px hög träffyta. Samma namn används vid felaktig demoinloggning.
+Befintlig navigering och direktlänken #test-users är kvar. Inloggningskandidaten
+från 16 december provades i Chrome vid sex skärmstorlekar från 320 till
+1440 px. Den gemensamma testkörningen omfattar nu även webbläsartester för
+kontoval, tangentbord, simulerad pekinmatning och import av verkliga XLSX-filer
+med fiktiva fullmakter. Resultat för den kombinerade revisionen följs i GitHub
+Actions. Uppgifterna om GitHub nedan beskriver läget vid version 53.
+
+# Excelimport till Inflyttningsservice · 17 december 2026
+
+Håkan har provat testversionen och bett om publicering i ordinarie Partnerlabbet.
+Underlaget utgår från Sites version 52, beaa06128476ca5d0f9408f391946c3677359775.
+Ändringarna gäller privat Sites-publicering. GitHub är oförändrat och behöver
+synkroniseras före nästa publicering från huvudgrenen för att behålla ändringarna.
+
+Godkända rader sparas tillsammans i avtalsmodellen. Äldre ärenden bevaras.
+Exempelfastigheter kan öppna den fiktiva mallen med två PDF-filer i granskningen.
+Inloggningen är oförändrad. Ingen fullmakt godkänns automatiskt.
+npm test passerade 41 sviter. Produktionsbygget lyckades. De ändrade Python-testerna
+är syntaxkontrollerade men Playwright-sviten kördes inte. Chrome-kontroll av
+testversionen omfattade två inflyttningar, fyra ordrar och PDF efter omladdning.
+Ordinarie förhandsvisning kontrollerades i Chrome med inloggning, exempelknapp
+och dubblettspärr. Publiceringsstatus följs separat i Sites.
+
 # Partnerstyrd ersättningssynlighet · 8 december 2026
 
 Bas: GitHub-main `2137a7c0817a466904939f50c47bb9956d3c9575` (publicerad v51).
