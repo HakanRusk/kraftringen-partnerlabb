@@ -41,6 +41,31 @@
       return {id};
     });
   }
+  function lifecycle(cmd,p=partner()){
+    const admin=internal(),action=cmd.type;
+    const allowed=admin?['answer','supply']:['moveout','viewing','release','occupancy'];
+    if(!see(p)||!allowed.includes(action)||!T.has(p,'property')||!admin&&(!A.allowed('estate-portfolio')||!T.right('stock')||!T.right('move')))
+      return {ok:false,message:'Åtkomst saknas för åtgärden.'};
+    return transact(p,(s,ctx)=>{
+      const L=window.EstateLifecycle,r=M.records(s,p);
+      if(action==='answer')return {answer:L.decide(s,ctx,r,cmd)};
+      if(action==='supply'||action==='occupancy')return {record:L.record(s,ctx,cmd)};
+      const unit=ctx.registry.units.find(u=>u.id===cmd.unit);
+      if(!unit)throw Error('Lägenheten saknas.');
+      const history=(((s.estateEvents||={})[p]||={})[unit.id]||=[]);
+      if(!cmd.retry&&history.some(a=>a.type===action&&a.date===cmd.date))throw Error('En beställning av samma typ och datum finns redan.');
+      const change=L.request(s,ctx,r,{unit:unit.id,point:cmd.point,type:action,date:cmd.date,retry:cmd.retry,
+        moveout:cmd.moveout,viewing:action==='moveout'&&!cmd.includeViewing?null:cmd.viewing,release:cmd.release});
+      const view=change.legs.filter(l=>l.op==='viewing');
+      const row={id:change.id,type:action,date:cmd.date,created:new Date().toISOString(),createdOn:ctx.day,actor:A.current().name,
+        requestStatus:'received',requestWarnings:change.warnings,viewing:!!view.length,landlord:ctx.owner,
+        previousState:unit.initial,retryOf:cmd.retry||null,orderIds:change.legs.map(l=>l.id)};
+      if(view.length)Object.assign(row,{billing:{...Object.fromEntries(view.map(l=>[l.kind,p])),from:view.every(l=>l.when===view[0].when)?view[0].when:null,starts:Object.fromEntries(view.map(l=>[l.kind,l.when]))},supplyAction:'keep-connected'});
+      history.push(row);
+      (s.estateRegistry||={})[p]=ctx.registry;
+      return {id:change.id};
+    });
+  }
   const norm=v=>String(v||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('sv-SE');
   const kinds=new Map([['Elnät och elhandel',['network','trade']],['Elnät',['network']],['Elhandel',['trade']]]);
   const scopes=new Map([['Elnät och elhandel','both'],['Elhandel','trade']]);
@@ -135,13 +160,13 @@
   const err=(scope,message)=>{const n=scope.querySelector('[data-mi-error]');if(n){n.textContent=message;n.hidden=false}else P.toast(message)};
   function receipt(doc){
     const c=doc.move,o=doc.orders[0],confirmation=doc.type==='confirmation',snap=o.priceSnapshot;
-    return '<article><h3>'+e(confirmation?'Orderbekräftelse · '+M.names[o.contractKind]:'Mottagningskvitto')+'</h3><p>'+e(doc.id)+' · '+date(doc.at)+' · Till '+e(doc.customer.email)+'</p><p>Hej '+e(doc.customer.name)+'!</p><p>'+e(c.landlord)+' har med stöd av fullmakt '+e(c.authority.id)+' '+(confirmation?'tecknat '+e(o.product)+' med '+e(o.supplier):'beställt '+e(c.parts.map(k=>M.names[k].toLowerCase()).join(' och ')))+' för '+e(c.address)+', lägenhet '+e(c.apartment)+'. Anmält startdatum är '+date(c.moveDate)+'.</p><p>Fullmakten är signerad '+date(c.authority.signedOn)+' och gäller till '+date(c.authority.validTo)+' för anläggning '+e(c.point)+'.</p><ul>'+doc.orders.map(x=>'<li>'+e(x.id)+' · '+e(M.names[x.contractKind])+' · '+e(x.product)+'</li>').join('')+'</ul>'+(confirmation?'<p>Planerad leveransstart '+date(o.startDate)+'. Tills vidare enligt testvillkoren. Prisversion '+e(snap.version)+' · '+e(snap.monthly)+' kr/mån och '+e(o.contractKind==='trade'?snap.markup:snap.transfer)+' öre/kWh inkl. moms. '+e(snap.energy)+'.</p><h4>Din ångerrätt</h4><p>Demobekräftelsen utgår från ett konsumentavtal på distans. Avtalet ingicks och fullständig ångerinformation togs emot '+date(o.agreementOn)+'. Du kan ångra avtalet utan att ange skäl till och med '+date(o.withdrawalUntil)+'. Meddela leverantören före fristens utgång, exempelvis på '+(o.contractKind==='trade'?'anger@elhandel.example':'anger@elnat.example')+' och ange order-ID. Du kan även använda Konsumentverkets ångerblankett. I testfallet har tidig start inte begärts.</p>':'<p>Beställningen har tagits emot för handläggning. Separata bekräftelser visar respektive avtals planerade start, ångerfrist och kontaktväg. I exemplet är ångerfristen 14 dagar från avtalets ingående, tidigast när föreskriven information har lämnats.</p>')+'<p class="muted">Fiktiv kundhandling · visas lokalt i portalens demo.</p></article>';
+    return '<article><h3>'+e(confirmation?'Orderbekräftelse · '+M.names[o.contractKind]:'Mottagningskvitto')+'</h3><p>'+e(doc.id)+' · '+date(doc.at)+' · Till '+e(doc.customer.email)+'</p><p>Hej '+e(doc.customer.name)+'!</p><p>'+e(c.landlord)+' har med stöd av fullmakt '+e(c.authority.id)+' '+(confirmation?'tecknat '+e(o.product)+' med '+e(o.supplier):'beställt '+e(c.parts.map(k=>M.names[k].toLowerCase()).join(' och ')))+' för '+e(c.address)+', lägenhet '+e(c.apartment)+'. Anmält startdatum är '+date(c.moveDate)+'.</p><p>Fullmakten är signerad '+date(c.authority.signedOn)+' och gäller till '+date(c.authority.validTo)+' för anläggning '+e(c.point)+'.</p><ul>'+doc.orders.map(x=>'<li>'+e(x.id)+' · '+e(M.names[x.contractKind])+' · '+e(x.product)+' · önskad start '+date(x.requestedStart)+'</li>').join('')+'</ul>'+(confirmation?'<p>Planerad leveransstart '+date(o.startDate)+'. Tills vidare enligt testvillkoren. Prisversion '+e(snap.version)+' · '+e(snap.monthly)+' kr/mån och '+e(o.contractKind==='trade'?snap.markup:snap.transfer)+' öre/kWh inkl. moms. '+e(snap.energy)+'.</p><h4>Din ångerrätt</h4><p>Demobekräftelsen utgår från ett konsumentavtal på distans. Avtalet ingicks och fullständig ångerinformation togs emot '+date(o.agreementOn)+'. Du kan ångra avtalet utan att ange skäl till och med '+date(o.withdrawalUntil)+'. Meddela leverantören före fristens utgång, exempelvis på '+(o.contractKind==='trade'?'anger@elhandel.example':'anger@elnat.example')+' och ange order-ID. Du kan även använda Konsumentverkets ångerblankett. I testfallet har tidig start inte begärts.</p>':'<p>Beställningen har tagits emot för handläggning. Separata bekräftelser visar respektive avtals planerade start, ångerfrist och kontaktväg. I exemplet är ångerfristen 14 dagar från avtalets ingående, tidigast när föreskriven information har lämnats.</p>')+'<p class="muted">Fiktiv kundhandling · visas lokalt i portalens demo.</p></article>';
   }
   function picker(p,ctx){
     if(!ctx.registry.units.length)return '<p>Lägg till ett fiktivt bestånd i partnerrummet först.</p>';
     const us=ctx.registry.units.map(u=>[u.id,(ctx.registry.buildings.find(b=>b.id===u.building)?.address||'Okänd fastighet')+' · lgh '+u.number]);
     const start=M.plus(day(),28);
-    return '<form data-mi-register><div class="ow-form-grid">'+field('Lägenhet','<select name="unit">'+opts(us,selectedUnit)+'</select>')+field('Fiktiv hyresgäst','<select name="tenant">'+opts(ctx.tenants.map(t=>[t.key,t.name+' · '+t.email]))+'</select>')+field('Anmält startdatum','<input required type="date" name="start" min="'+date(day())+'" value="'+start+'">')+field('Fiktivt anläggnings-ID','<input name="point" required pattern="[0-9]{18}" inputmode="numeric" maxlength="18">')+field('Elnätsägare','<input name="networkOwner" required maxlength="200" placeholder="Ange fiktiv nätägare">')+field('Elhandelsprodukt','<select name="product">'+opts(M.products.map(x=>[x,x]))+'</select>')+'</div><fieldset><legend>Beställning med testfullmakt</legend><label><input name="parts" type="checkbox" value="network" checked> Elnät</label> <label><input name="parts" type="checkbox" value="trade" checked> Elhandel</label></fieldset>'+field('Fullmaktsunderlag','<select name="variant">'+opts([['both','Signerad · elnät och elhandel'],['trade','Signerad · endast elhandel'],['expired','Utgången'],['revoked','Återkallad'],['missing','Signatur saknas']])+'</select>')+'<p data-mi-price></p><p data-mi-authority></p><label><input type="checkbox" name="checked" required> Jag har kontrollerat fullmakten för hyresgästen och anläggningen.</label><p><button class="btn btn-primary" type="submit">Registrera beställning</button></p><p role="alert" data-mi-error hidden></p></form>';
+    return '<form data-mi-register><div class="ow-form-grid">'+field('Lägenhet','<select name="unit">'+opts(us,selectedUnit)+'</select>')+field('Fiktiv hyresgäst','<select name="tenant">'+opts(ctx.tenants.map(t=>[t.key,t.name+' · '+t.email]))+'</select>')+field('Anmält startdatum','<input required type="date" name="start" min="'+date(day())+'" value="'+start+'">')+field('Önskad nätstart om annan','<input type="date" name="networkStart" min="'+date(day())+'">')+field('Önskad handelsstart om annan','<input type="date" name="tradeStart" min="'+date(day())+'">')+field('Fiktivt anläggnings-ID','<input name="point" required pattern="[0-9]{18}" inputmode="numeric" maxlength="18">')+field('Elnätsägare','<input name="networkOwner" required maxlength="200" placeholder="Ange fiktiv nätägare">')+field('Elhandelsprodukt','<select name="product">'+opts(M.products.map(x=>[x,x]))+'</select>')+'</div><fieldset><legend>Beställning med testfullmakt</legend><label><input name="parts" type="checkbox" value="network" checked> Elnät</label> <label><input name="parts" type="checkbox" value="trade" checked> Elhandel</label></fieldset>'+field('Fullmaktsunderlag','<select name="variant">'+opts([['both','Signerad · elnät och elhandel'],['trade','Signerad · endast elhandel'],['expired','Utgången'],['revoked','Återkallad'],['missing','Signatur saknas']])+'</select>')+'<p data-mi-price></p><p data-mi-authority></p><label><input type="checkbox" name="checked" required> Jag har kontrollerat fullmakten för hyresgästen och anläggningen.</label><p><button class="btn btn-primary" type="submit">Registrera beställning</button></p><p role="alert" data-mi-error hidden></p></form>';
   }
   function formInfo(form,p,resetPoint){
     const ctx=context(p),v=form.elements,u=ctx.registry.units.find(u=>u.id===v.unit.value),b=ctx.registry.buildings.find(b=>b.id===u?.building);
@@ -150,7 +175,7 @@
     const net=b.networkOwner?.name;
     if(resetPoint){
       const fixtureIds={a1:'101',a2:'103',b1:'102'},suffix=fixtureIds[u.id];
-      v.point.value=suffix?'735999000000000'+suffix:'';
+      v.point.value=window.EstateLifecycle?.pointFor(stored(p),u.id)||(suffix?'735999000000000'+suffix:'');
       v.networkOwner.value=net||'';
     }
     v.networkOwner.readOnly=!!net;
@@ -173,18 +198,19 @@
     const p=partner();if(!see(p))return '<div class="ow-page"><h1>Inflyttningsservice</h1><p>Inga tillgängliga partnerrum för inflyttningsservice.</p></div>';
     if(lastRoom!==p||scopedUser!==A.current().id){selectedUnit='';lastRoom=p;scopedUser=A.current().id;}
     const cases=stored(p).cases.filter(c=>c.createdAt<=day());
-    return '<div class="ow-page"><header><span class="eyebrow">'+e(P.getPartner(p).name)+'</span><h1>Inflyttningsservice</h1><p>Affärsdatum '+date(day())+' · Fiktiva beställningar och kundhandlingar.</p></header>'+(internal()?field('Partnerrum','<select data-mi-room>'+opts(rooms().map(g=>[g.id,g.name]),p)+'</select>'):'')+(!internal()&&T.has(p,'property')?box('Ny inflyttning','<p><button class="btn btn-secondary" data-go="property-import">Importera inflyttningar från Excel</button></p>'+picker(p,context(p))):'')+(internal()?'<p class="muted">Handlägg ordrarna nedan. Administratören kan flytta portalens gemensamma affärsdatum under Testdata &amp; affärsdatum.</p>':'')+box('Registrerade inflyttningar',cases.length?cases.slice().reverse().map(c=>card(p,c)).join(''):'<p>Inga avtalsbeställningar i detta partnerrum.</p>')+'</div>';
+    return '<div class="ow-page"><header><span class="eyebrow">'+e(P.getPartner(p).name)+'</span><h1>Inflyttningsservice</h1><p>Affärsdatum '+date(day())+' · Fiktiva beställningar och kundhandlingar.</p></header>'+(internal()?field('Partnerrum','<select data-mi-room>'+opts(rooms().map(g=>[g.id,g.name]),p)+'</select>'):'')+(!internal()&&T.has(p,'property')?box('Ny inflyttning','<p><button class="btn btn-secondary" data-go="property-import">Importera inflyttningar från Excel</button></p>'+picker(p,context(p))):'')+(internal()?'<p class="muted">Handlägg ordrarna nedan. Administratören kan flytta portalens gemensamma affärsdatum under Testdata &amp; affärsdatum.</p>':'')+(internal()&&T.has(p,'property')?P.estateFlow?.desk(p,registry(p))||'':'')+box('Registrerade inflyttningar',cases.length?cases.slice().reverse().map(c=>card(p,c)).join(''):'<p>Inga avtalsbeställningar i detta partnerrum.</p>')+'</div>';
   }
   function openCase(id){const detail=Array.from(document.querySelectorAll('[data-mi-case]')).find(el=>el.dataset.miCase===id);if(detail){detail.open=true;detail.scrollIntoView?.({block:'nearest'});}}
   function bind(){
     const p=partner(),view=document.querySelector('#view');if(!see(p)||!view)return;
+    if(internal())P.estateFlow?.bindDesk(p);
     const select=view.querySelector('[data-mi-room]');if(select)select.onchange=()=>{room=select.value;P.render()};
     const form=view.querySelector('[data-mi-register]');
     if(form){
       formInfo(form,p,true);
       form.onchange=ev=>{if(ev.target.name!=='checked')form.elements.checked.checked=false;formInfo(form,p,ev.target.name==='unit')};
       form.onsubmit=ev=>{
-        ev.preventDefault();const fd=new FormData(form),res=commit({type:'register',unit:fd.get('unit'),tenant:fd.get('tenant'),start:fd.get('start'),point:fd.get('point'),networkOwner:fd.get('networkOwner'),parts:fd.getAll('parts'),product:fd.get('product'),variant:fd.get('variant'),checked:fd.has('checked')},p);
+        ev.preventDefault();const fd=new FormData(form),res=commit({type:'register',unit:fd.get('unit'),tenant:fd.get('tenant'),start:fd.get('start'),starts:{network:fd.get('networkStart'),trade:fd.get('tradeStart')},point:fd.get('point'),networkOwner:fd.get('networkOwner'),parts:fd.getAll('parts'),product:fd.get('product'),variant:fd.get('variant'),checked:fd.has('checked')},p);
         if(!res.ok)return err(form,res.message);
         P.render();openCase(res.id);P.toast('Beställningen finns i portalen med kundkvitto.');
       };
@@ -207,6 +233,6 @@
       submit();
     });
   }
-  P.moveinContracts={commit,importRows,reviewRow,openCase(id){P.go('movein-contracts');openCase(id);},openUnit(id){const p=partner();if(!see(p))return;lastRoom=p;scopedUser=A.current().id;selectedUnit=id;P.go('movein-contracts');}};
+  P.moveinContracts={lifecycle,commit,importRows,reviewRow,openDesk(p){if(internal()&&see(p)){room=p;P.go('movein-contracts');}},openCase(id){P.go('movein-contracts');openCase(id);},openUnit(id){const p=partner();if(!see(p))return;lastRoom=p;scopedUser=A.current().id;selectedUnit=id;P.go('movein-contracts');}};
   P.register('movein-contracts',{render,bind});
 })();

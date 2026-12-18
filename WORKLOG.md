@@ -1,3 +1,17 @@
+# Integration av lägenhetens avtalsflöde · 18 december 2026
+
+Utgångspunkt för kodändringen är 2c21837cbc74215fbd0546afb608ed869e1ab650.
+Separata beställningar, avtalsbesked, betalare, fysisk uthyrning och inkoppling.
+Samma avtalsjournal och affärsdatum används vid inflyttning och övertagande.
+Tidigare data behålls. Se PROVA.md för provkörning och avgränsningar.
+
+Lokalt kördes npm test med Node 24, 42 sviter utan fel inklusive tolv steg och
+sammanhängande DOM-test. Den fristående HTML-filen kontrollerades också med
+jsdom. Visuell kontroll i lokal webbläsare återstår.
+Håkan har därefter beställt GitHub-uppdatering och privat publicering.
+Underlaget i version 54 har stämts av mot de 20 ändrade filerna i PR #148.
+PR #64 ingår inte. Inga verkliga utskick. Publiceringskvittens följer separat.
+
 # Gemensam integration av Excelimport och inloggning · 17 december 2026
 
 Utgångspunkt är GitHub-main beaa06128476ca5d0f9408f391946c3677359775

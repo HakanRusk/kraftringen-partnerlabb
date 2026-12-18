@@ -48,14 +48,24 @@
     for(const row of rows)prepareUnit(row,catalog);
     return {...P.state.estateRegistry,[P.partner]:C.normalizeRegistry(catalog,{partner:P.partner,protectedUnits:catalog.units.map(u=>u.id)})};
   }
-  const labels = { movein:'Inflyttning', moveout:'Utflyttning', viewing:'Visningsel' };
+  const labels = { movein:'Inflyttning', moveout:'Utflyttning', viewing:'Visningsel',release:'Avsluta visningsel' };
   const networkOwner = u => buildings().find(b=>b.id===u.building)?.networkOwner;
   const grid = u => networkOwner(u)?.name || 'Nätägare okänd – behöver kompletteras';
   const address = u => buildings().find(b=>b.id===u.building)?.address + ', lgh ' + u.number;
   const enabled = id => (P.testServices?.has(id,'property') ?? true) && (P.state.estateFeatures?.[id] ?? (id === 'estate1' || id === 'syd' || P.state.previewServices?.[id]?.includes('property') || !!P.state.estateRegistry?.[id]));
   const canUse = () => P.prototypeUsers?.allowed('estate-portfolio') && P.role === 'partner';
-  const today = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  const events = u => P.state.estateEvents?.[P.partner]?.[u.id] || [];
+  const today = () => P.commerce?.date() || new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  function events(u){
+    const at=today(),rows=(P.state.estateEvents?.[P.partner]?.[u.id]||[]).filter(r=>!r.createdOn||r.createdOn<=at);
+    // Visa även avslutsordrar från nästa inflyttning utan att kopiera dem
+    // till den äldre historiken eller skriva om befintliga kvitton.
+    const r=P.state.moveinContracts?.partners?.[P.partner];
+    const linked=(window.EstateLifecycle?.changes(r,u.id,at)||[]).filter(a=>a.caseId).map(a=>({
+      id:a.id,type:a.type,date:a.date,createdOn:a.createdOn,created:a.createdOn+'T12:00:00Z',
+      requestStatus:'received',actor:'Inflyttningsservice · '+a.caseId
+    }));
+    return rows.concat(linked).sort((a,b)=>(a.createdOn||a.created.slice(0,10)).localeCompare(b.createdOn||b.created.slice(0,10)));
+  }
   function persist(key,value) {
     const previous = P.state[key];
     P.state[key] = value;
@@ -84,11 +94,16 @@
   const C = window.EstateContracts;
   function occupancy(unit, at=today()) {
     const rows=P.state.estateOccupancy?.[P.partner]?.[unit.id];
-    const latest=(Array.isArray(rows)?rows:[]).filter(r=>r && ['occupied','vacant','unknown'].includes(r.status) && C.date(r.effectiveOn) && r.effectiveOn<=at && C.timestamp(r.recordedAt) && r.source)
+    const latest=(Array.isArray(rows)?rows:[]).slice().reverse().filter(r=>r && ['occupied','vacant','unknown'].includes(r.status) && C.date(r.effectiveOn) && r.effectiveOn<=at && C.timestamp(r.recordedAt) && r.recordedAt.slice(0,10)<=at && r.source)
       .sort((a,b)=>b.effectiveOn.localeCompare(a.effectiveOn)||b.recordedAt.localeCompare(a.recordedAt))[0];
     return latest?{...latest,label:{occupied:'Bebodd',vacant:'Ledig',unknown:'Underlag saknas'}[latest.status]}:{status:'unknown',label:'Underlag saknas'};
   }
-  function contractEvidence(unit,kind) {
+  function contractEvidence(unit,kind,at=today()) {
+    if(P.estateFlow){
+      const current=registry().units.find(u=>u.id===unit.id);
+      if(!current)return {};
+      return window.EstateLifecycle.evidence(P.state,P.partner,current,kind,at);
+    }
     const facts=P.state.estateContractFacts?.[P.partner]?.[unit.id];
     const metadata=P.state.estateContractMeta?.[P.partner]?.[unit.id];
     // Saved evidence, including explicit missing/withdrawn facts, always wins.
@@ -97,12 +112,12 @@
     return current?.contracts?.[kind] || {};
   }
   function contractStatus(unit, kind, at=today()) {
-    const {fact,meta}=contractEvidence(unit,kind);
+    const {fact,meta}=contractEvidence(unit,kind,at);
     return C.describe(fact,{at,meta,legacy:!meta});
   }
   function factLine(unit,kind) {
     const at=P.commerce?.date()||today();
-    const {fact,meta}=contractEvidence(unit,kind),value=contractStatus(unit,kind,at),party=C.holder(fact,meta,at);
+    const {fact,meta}=contractEvidence(unit,kind,at),value=contractStatus(unit,kind,at),party=C.holder(fact,meta,at);
     const cases=P.state.moveinContracts?.partners?.[P.partner]?.cases||[];
     const ids=new Set(cases.filter(c=>c.unit===unit.id).map(c=>c.orderIds?.[kind]).filter(Boolean));
     const upcoming=ids.size&&P.moveinContracts&&P.prototypeUsers.allowed('movein-contracts')
@@ -114,8 +129,8 @@
               return '<br><small>Beställning · '+e(window.MoveInContractModel.labels[o.status])+' · önskad start '+e(o.requestedStart)+'</small>';
             return '';
           }).join(''):'';
-    const stale=value.stale || (meta?.lastSuccessfulSyncAt && Date.now()-Date.parse(meta.lastSuccessfulSyncAt)>15*60*1000);
-    return e(value.label)+'<br>'+e(party.label)+upcoming+(party.responsibility?'<br>'+e(party.responsibility):'')+
+    const stale=value.stale || (meta?.lastSuccessfulSyncAt && Date.parse(at+'T23:59:59Z')-Date.parse(meta.lastSuccessfulSyncAt)>15*60*1000);
+    return e(value.label)+'<br>'+e(party.label)+(P.estateFlow?.payer(fact,meta,at)||"")+upcoming+(party.responsibility?'<br>'+e(party.responsibility):'')+
       (meta?.source==='fictional'?' · fiktivt testunderlag':value.source==='legacy'?' · äldre testunderlag, ej verifierat':'')+
       (value.updatedAt?'<br><small>Uppdaterat '+e(new Intl.DateTimeFormat('sv-SE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Stockholm'}).format(new Date(value.updatedAt)))+(stale?' · Uppdateringen är fördröjd':'')+'</small>':'');
   }
@@ -146,8 +161,8 @@
     } catch(error){P.state=previous;return {ok:false,message:error.message};}
     finally {P.partner=selected;}
   }
-  function requestNote(row) {
-    return (row.requestStatus?'Beställt – inväntar avtalsbekräftelse':'Äldre lokal demohändelse – ingen verifierad avtalsbekräftelse')+(row.viewing?' · Önskad betalare för elnät och elhandel: '+(row.landlord||P.getPartner().name)+'. Fortsatt inkoppling önskas.':'')+(Array.isArray(row.requestWarnings)&&row.requestWarnings.length?' · '+row.requestWarnings.join(' '):'');
+  function requestNote(row,u) {
+    return (P.estateFlow?.summary(row,u)||(row.requestStatus?'Beställt – inväntar avtalsbekräftelse':'Äldre lokal demohändelse – ingen verifierad avtalsbekräftelse'))+(row.viewing?' · Önskad betalare för '+(row.retryOf?(row.billing?.trade?'elhandel':'elnät'):'elnät och elhandel')+': '+(row.landlord||P.getPartner().name)+'. Fortsatt inkoppling önskas.':'')+(Array.isArray(row.requestWarnings)&&row.requestWarnings.length?' · '+'Vid beställningen: '+row.requestWarnings.join(' '):'');
   }
   function receipt(row,u) {
     return ['Mottagningskvitto för '+row.name,
@@ -159,21 +174,27 @@
   function showScenario() {
     if(!canUse())return;
     const S=window.EstateContractScenario;
-    P.openDialog('Fiktivt avtalsflöde', '<p>Fristående exempel för lägenhet 1001. Inga sparade ärenden ändras och inga meddelanden skickas.</p><label class="field">Händelse<select data-contract-step>'+S.steps.map((s,i)=>'<option value="'+i+'">'+e(s.day+' · '+s.title)+'</option>').join('')+'</select></label><div data-contract-scenario aria-live="polite"></div>',()=>{
+    P.openDialog('Fiktivt avtalsflöde', '<p>Fristående exempel för lägenhet 1001. Inga sparade ärenden ändras och inga meddelanden skickas.</p><label class="field">Händelse<select data-contract-step>'+S.steps.map((s,i)=>'<option value="'+i+'">'+e(s.day+' · '+s.title)+'</option>').join('')+'</select></label><div data-contract-scenario aria-live="polite"></div><div class="hub-actions"><button class="btn btn-secondary" data-prev-step>Föregående</button><button class="btn btn-primary" data-next-step>Nästa steg</button></div>',()=>{
       const select=document.querySelector('[data-contract-step]'),body=document.querySelector('[data-contract-scenario]');
-      const draw=()=>{const s=S.at(Number(select.value));body.innerHTML='<h3>'+e(s.title)+'</h3>'+['trade','network'].map(kind=>{
+      const prev=document.querySelector('[data-prev-step]'),next=document.querySelector('[data-next-step]');
+      const draw=()=>{const i=Number(select.value),s=(window.EstateReplay||S).at(i);
+        prev.disabled=i===0;next.disabled=i===S.steps.length-1;
+        body.innerHTML='<p>Steg '+(i+1)+' av '+S.steps.length+' · '+e(s.day)+'</p><h3>'+e(s.title)+'</h3>'+['trade','network'].map(kind=>{
         const fact=s.facts[kind],meta=s.metadata[kind];
-        return '<p><strong>'+(kind==='trade'?'Elhandel':'Elnät')+':</strong> '+e(C.describe(fact,{at:s.day,meta}).label)+' · '+e(C.holder(fact,meta,s.day).label)+'</p>';
-      }).join('')+'<p><strong>Fysisk uthyrning:</strong> '+e(s.occupancy)+'</p><p><strong>Beställningar:</strong> '+e(s.requests)+'</p>';};
+        return '<p><strong>'+(kind==='trade'?'Elhandel':'Elnät')+':</strong> '+e(C.describe(fact,{at:s.day,meta}).label)+' · '+e(C.holder(fact,meta,s.day).label)+(P.estateFlow?.payer(fact,meta,s.day)||'')+'</p>';
+      }).join('')+'<p><strong>Fysisk uthyrning:</strong> '+e(s.occupancy)+'</p><p><strong>Fysisk inkoppling:</strong> '+(s.connection?'Inkopplad enligt separat nätbesked':'Underlag saknas')+'</p><p><strong>Beställningar:</strong> '+e(s.requests)+'</p>';};
+      prev.onclick=()=>{select.selectedIndex--;draw()};
+      next.onclick=()=>{select.selectedIndex++;draw()};
       select.onchange=draw;draw();select.focus();
     });
   }
   function register(u, type, form) {
     if (!canUse() || P.testServices && !P.testServices.right('move') || !Object.hasOwn(labels,type)) return 'Behörighet för inflyttningsservice saknas.';
-    const data = new FormData(form), date = data.get('date'), history = events(u), last = history.at(-1);
+    if(P.estateFlow&&type!=='movein')return P.estateFlow.register(u,form);
+    const data = new FormData(form), date = data.get('date'), history = P.state.estateEvents?.[P.partner]?.[u.id]||[], last = history.at(-1);
     if (!C.date(date) || date < today() || (last && date < last.date)) return 'Välj dagens datum eller senare, tidigast datumet för den senaste planerade ändringen.';
     if (history.some(r=>r.type===type && r.date===date)) return 'En beställning av samma typ och datum finns redan. Öppna ärendet i historiken.';
-    const row = {id:P.newId(),type,date,created:new Date().toISOString(),actor:P.prototypeUsers.current().name,requestStatus:'received',viewing:data.has('viewing')};
+    const row = {id:P.newId(),type,date,createdOn:today(),created:new Date().toISOString(),actor:P.prototypeUsers.current().name,requestStatus:'received',viewing:data.has('viewing')};
     if (type === 'viewing' || row.viewing) Object.assign(row,{viewing:true,landlord:P.getPartner().name,previousState:status(u).state,billing:{trade:P.partner,network:P.partner,from:date},supplyAction:'keep-connected'});
     row.requestWarnings=['trade','network'].flatMap(kind=>{
       const fact=P.state.estateContractFacts?.[P.partner]?.[u.id]?.[kind];
@@ -196,7 +217,7 @@
     const history = () => P.state.estateEvents?.[partner]?.[unit] || [];
     const row = history().find(entry => entry.id === id);
     if (!canUse() || P.partner !== partner || !row?.confirmation || row.confirmation.delivery === 'accepted' || sending.has(id)) return;
-    if(P.userTest){
+    if(P.userTest||P.estateFlow){
       const all=P.state.estateEvents,updated=history().map(entry=>entry.id!==id?entry:{...entry,confirmation:{...entry.confirmation,delivery:'accepted',recipient:'test@demo.example',simulated:true}});
       persist('estateEvents',{...all,[partner]:{...all[partner],[unit]:updated}});
       return;
@@ -238,9 +259,10 @@
     return overview();
   }
   function cases() {
-    const changes=pending().sort((a,b)=>b.row.created.localeCompare(a.row.created)).map(({unit,row})=>{
+    const changes=pending().sort((a,b)=>(b.row.createdOn||b.row.created).localeCompare(a.row.createdOn||a.row.created)).map(({unit,row})=>{
       const waiting=row.confirmation && row.confirmation.delivery!=='accepted';
-      return '<li data-case-status="'+(waiting?'waiting':'registered')+'"><button class="text-button" data-estate-jump="'+unit.id+'" data-event="'+e(row.id)+'">'+e(address(unit))+' · '+labels[row.type]+'</button><span>'+e(row.date)+' · '+(waiting?'Mottagningskvitto inväntas':'Beställt – inväntar avtalsbekräftelse')+'</span></li>';
+      const stage=waiting?'waiting':P.estateFlow?.caseState(row,unit)||'registered';
+      return '<li data-case-status="'+stage+'"><button class="text-button" data-estate-jump="'+unit.id+'" data-event="'+e(row.id)+'">'+e(address(unit))+' · '+labels[row.type]+'</button><span>'+e(row.date)+' · '+(waiting?'Mottagningskvitto inväntas':e(P.estateFlow?.summary(row,unit)||'Beställt – inväntar avtalsbekräftelse'))+'</span></li>';
     });
     const at=P.commerce?.date(),model=window.MoveInContractModel;
     const orders=P.moveinContracts&&P.prototypeUsers.allowed('movein-contracts')?P.commerce.orderRows(at,P.partner):[];
@@ -248,7 +270,7 @@
       const rows=orders.filter(o=>o.sourceMoveinId===c.id);
       if(!rows.length)return [];
       const status=rows.some(o=>o.status==='needs_completion')?'missing':rows.some(o=>['registered','approved'].includes(o.status))?'waiting':'registered';
-      return ['<li data-case-status="'+status+'"><button class="text-button" data-contract-case="'+e(c.id)+'">'+e(c.address)+' · '+e(c.apartment)+' · '+e(c.authority.principalName)+'</button><span>'+rows.map(o=>e(model.names[o.contractKind])+' · '+e(model.labels[o.status])).join(' / ')+'</span></li>'];
+      return ['<li data-case-status="'+status+'"><button class="text-button" data-contract-case="'+e(c.id)+'">'+e(c.address)+' · '+e(c.apartment)+' · '+e(c.authority.principalName)+'</button><span>'+rows.map(o=>e(model.names[o.contractKind])+' · orderstatus '+e(model.labels[o.status])).join(' / ')+'</span></li>'];
     });
     const old=rentalCases().map(row=>'<li data-case-status="'+(row.handoverStatus==='needs_info'?'missing':'service')+'"><button class="text-button" data-service-case="'+e(row.id)+'">'+e(row.address)+' · '+e(row.name)+'</button><span>Serviceunderlag · '+e(P.moveinService.statusLabel(row))+'</span></li>');
     return '<div class="commercial-page"><h1>Ärenden</h1>'+sectionTabs()+'<section class="card hub-panel"><label class="field">Visa ärenden<select data-case-filter><option value="">Alla</option><option value="waiting">Väntar på bekräftelse</option><option value="missing">Behöver kompletteras</option><option value="service">Övriga serviceunderlag</option><option value="registered">Registrerade förändringar</option></select></label><ul class="hub-list">'+[...contracts,...changes,...old].join('')+'</ul><p data-case-empty '+(contracts.length+changes.length+old.length?'hidden':'')+'>Inga ärenden i urvalet.</p></section></div>';
@@ -281,18 +303,18 @@
   }
   function overview() {
     const catalog=registry();
-    return '<div class="commercial-page estate-workspace"><h1>Mina fastigheter</h1><p>Välj lägenhet för att anmäla inflyttning eller starta visningsel.</p><div class="estate-toolbar"><label class="field">Sök fastighet eller lägenhet<input type="search" data-unit-search placeholder="Adress eller lägenhetsnummer"></label><button class="btn btn-secondary" data-go="estate-cases">Visa ärenden</button></div><p data-unit-empty hidden>Ingen lägenhet matchar sökningen.</p>'+catalog.buildings.map(b=>'<details class="card estate-building" data-building="'+e(b.id)+'"><summary><strong>'+e(b.address)+'</strong><span>'+e(b.city)+' · '+catalog.units.filter(u=>u.building===b.id).length+' lägenheter · Elnätsägare: '+e(b.networkOwner?.name||'Okänd – behöver kompletteras')+(b.networkOwner?.source==='fictional'?' (fiktiv)':'')+'</span></summary><div class="estate-units">'+catalog.units.filter(u=>u.building===b.id).map(u=>{
+    return '<div class="commercial-page estate-workspace"><h1>Mina fastigheter</h1><p>Affärsdatum '+e(today())+' · Välj lägenhet för att hantera in- och utflyttning eller visningsel.</p><div class="estate-toolbar"><label class="field">Sök fastighet eller lägenhet<input type="search" data-unit-search placeholder="Adress eller lägenhetsnummer"></label><button class="btn btn-secondary" data-go="estate-cases">Visa ärenden</button></div><p data-unit-empty hidden>Ingen lägenhet matchar sökningen.</p>'+catalog.buildings.map(b=>'<details class="card estate-building" data-building="'+e(b.id)+'"><summary><strong>'+e(b.address)+'</strong><span>'+e(b.city)+' · '+catalog.units.filter(u=>u.building===b.id).length+' lägenheter · Elnätsägare: '+e(b.networkOwner?.name||'Okänd – behöver kompletteras')+(b.networkOwner?.source==='fictional'?' (fiktiv)':'')+'</span></summary><div class="estate-units">'+catalog.units.filter(u=>u.building===b.id).map(u=>{
       const network=factLine(u,'network'),trade=factLine(u,'trade'),next=events(u).at(-1);
       const cases=rentalCases().filter(r=>r.estateUnitId===u.id);
-      return '<article class="estate-unit" data-unit-address="'+e(address(u)+' '+b.city)+'"><div><button class="text-button" data-estate-unit="'+e(u.id)+'">Lägenhet '+e(u.number)+'</button><p>Elnät: '+network+'<br>Elhandel: '+trade+'</p>'+'<p>Fysisk uthyrning: '+e(occupancy(u).label)+'</p>'+(next?'<p>Beställt: '+e(labels[next.type])+' · önskat datum '+e(next.date)+' · inväntar avtalsbekräftelse</p>':'')+cases.map(r=>'<p><button class="text-button" data-service-case="'+e(r.id)+'">Inflyttning '+e(r.moveDate)+' · '+e(P.moveinService.statusLabel(r))+'</button></p>').join('')+'</div><div class="estate-actions"><button class="btn btn-primary" data-estate-movein="'+e(u.id)+'">Anmäl inflyttning</button><button class="btn btn-secondary" data-estate-viewing="'+e(u.id)+'">Starta visningsel</button></div></article>';
+      return '<article class="estate-unit" data-unit-address="'+e(address(u)+' '+b.city)+'"><div><button class="text-button" data-estate-unit="'+e(u.id)+'">Lägenhet '+e(u.number)+'</button><p>Elnät: '+network+'<br>Elhandel: '+trade+'</p>'+'<p>Fysisk uthyrning: '+e(occupancy(u).label)+'</p><p>Fysisk inkoppling: '+e(P.estateFlow?.connection(u)||'Underlag saknas')+'</p>'+(next?'<p>Beställt: '+e(labels[next.type])+' · önskat datum '+e(next.date)+' · '+e(P.estateFlow?.summary(next,u)||'inväntar avtalsbekräftelse')+'</p>':'')+cases.map(r=>'<p><button class="text-button" data-service-case="'+e(r.id)+'">Inflyttning '+e(r.moveDate)+' · '+e(P.moveinService.statusLabel(r))+'</button></p>').join('')+'</div><div class="estate-actions"><button class="btn btn-primary" data-estate-movein="'+e(u.id)+'">Anmäl inflyttning</button><button class="btn btn-secondary" data-estate-out="'+e(u.id)+'">Anmäl utflyttning</button><button class="btn btn-secondary" data-estate-viewing="'+e(u.id)+'">Starta visningsel</button></div></article>';
     }).join('')+'</div></details>').join('')+'<div class="estate-reserve"><span>Saknas bostaden, eller vill du registrera flera?</span><button class="text-button" data-go="property-manual">Registrera manuellt</button><button class="text-button" data-go="property-import">Importera Excel</button></div><p class="muted">Fiktivt bestånd. Avtalsstatus från CRM är ännu inte ansluten.</p></div>';
   }
   function detail(u) {
     const network=factLine(u,'network'),trade=factLine(u,'trade');
     const history=events(u);
-    return '<div class="commercial-page"><button class="text-button" data-estate-back>← Fastighetsbestånd</button><h1>'+e(address(u))+'</h1>'+sectionTabs()+'<section class="card"><h2>Avtalsunderlag idag</h2><p>Elnätsägare: '+e(grid(u))+'</p><p>Elnät: '+network+'</p><p>Elhandel: '+trade+'</p><p>Fysisk uthyrning: '+e(occupancy(u).label)+'</p><p>Fysisk inkoppling: underlag saknas.</p><button type="button" class="text-button" data-contract-example>Visa fiktivt avtalsflöde</button></section><section class="card"><h2>Registrera ändring</h2><form id="estate-change"><label class="field">Åtgärd<select name="type">'+Object.entries(labels).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><label class="field">Anmält start- eller slutdatum<input required type="date" name="date" min="'+today()+'"></label><fieldset data-in><legend>Hyresgäst och fullmakt</legend><label class="field">Hyresgästens namn<input required name="name" maxlength="100"></label><label class="field">Hyresgästens testadress<input required type="email" name="email" placeholder="hyresgast@kund.example"></label><label class="field">Elhandelsavtal<select name="product">'+P.propertyDefaults.choices.map(v=>'<option '+(v===P.propertyDefaults.get()?'selected':'')+'>'+e(v)+'</option>').join('')+'</select></label><label class="field">Pris och avtalsvillkor enligt underlaget<input name="terms" maxlength="400" placeholder="Ange prisreferens eller exempelvillkor"></label><p>Nätägare: '+e(grid(u))+'</p><label class="field">Fullmaktsreferens<input required name="authority" maxlength="120" placeholder="Exempelvis hyresavtalets referens"></label><label><input required type="checkbox" name="valid"> Jag har kontrollerat att testfullmakten omfattar både elhandel och elnät.</label></fieldset><fieldset data-out><legend>Efter utflyttning</legend><label><input type="checkbox" name="viewing"> Beställ visningsel på fastighetsägarens bekostnad</label></fieldset><p data-viewing-info hidden>Elhandel och elnät följs separat. Hyresgästens slutdatum ska bekräftas från avtalsunderlaget. Önskemålet är att fastighetsägaren betalar både elnät och elhandel från valt datum och att elen förblir inkopplad. Varje avtalsdel behöver bekräftas separat. Detta registrerar en lokal beställning, inte en bekräftelse från nätägaren.</p><p class="ow-notice">Ett lokalt underlag registreras vid inflyttning. Mottagningskvittot mejlas till labbets fasta testmottagare. Det bekräftar inga avtal.</p><button class="btn btn-primary" type="submit">Registrera ändring</button><p role="alert"></p></form></section><section class="card"><h2>Planerade ändringar och historik</h2>'+([...history].reverse().map(v=>'<article tabindex="-1" id="estate-event-'+e(v.id)+'"><h3>'+labels[v.type]+' · '+e(v.date)+'</h3><p>'+e(requestNote(v))+' · registrerad av '+e(v.actor)+'</p>'+(v.confirmation?'<p>Beställd elhandel: '+e(v.trade.product)+' · lokal referens '+e(v.trade.id)+'<br>Önskat elnät: '+e(v.network.provider)+' · lokal referens '+e(v.network.id)+'</p><details><summary>Visa sparat kvitto / äldre demohandling</summary><p>Till '+e(v.confirmation.to)+' · '+e(new Date(v.confirmation.at).toLocaleString("sv-SE"))+'</p>'+v.confirmation.lines.map(s=>'<p>'+e(s)+'</p>').join('')+'</details>'+delivery(v):'')+'</article>').join('')||'<p>Inga ändringar registrerade.</p>')+'</section></div>';
+    return '<div class="commercial-page"><button class="text-button" data-estate-back>← Fastighetsbestånd</button><h1>'+e(address(u))+'</h1>'+sectionTabs()+'<section class="card"><h2>Avtalsunderlag · '+e(today())+'</h2><p>Elnätsägare: '+e(grid(u))+'</p><p>Elnät: '+network+'</p><p>Elhandel: '+trade+'</p><p>Fysisk uthyrning: '+e(occupancy(u).label)+'</p><p>Fysisk inkoppling: '+e(P.estateFlow?.connection(u)||'Underlag saknas')+'</p><button type="button" class="text-button" data-contract-example>Visa fiktivt avtalsflöde</button></section>'+(P.estateFlow?.orders(u)||'')+'<section class="card"><h2>Registrera ändring</h2><form id="estate-change"><label class="field">Åtgärd<select name="type">'+Object.entries(labels).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><label class="field">Anmält start- eller slutdatum<input required type="date" name="date" min="'+today()+'"></label><fieldset data-in><legend>Hyresgäst och fullmakt</legend><label class="field">Hyresgästens namn<input required name="name" maxlength="100"></label><label class="field">Hyresgästens testadress<input required type="email" name="email" placeholder="hyresgast@kund.example"></label><label class="field">Elhandelsavtal<select name="product">'+P.propertyDefaults.choices.map(v=>'<option '+(v===P.propertyDefaults.get()?'selected':'')+'>'+e(v)+'</option>').join('')+'</select></label><label class="field">Pris och avtalsvillkor enligt underlaget<input name="terms" maxlength="400" placeholder="Ange prisreferens eller exempelvillkor"></label><p>Nätägare: '+e(grid(u))+'</p><label class="field">Fullmaktsreferens<input required name="authority" maxlength="120" placeholder="Exempelvis hyresavtalets referens"></label><label><input required type="checkbox" name="valid"> Jag har kontrollerat att testfullmakten omfattar både elhandel och elnät.</label></fieldset><fieldset data-out><legend>Efter utflyttning</legend><label><input type="checkbox" name="viewing"> Beställ visningsel på fastighetsägarens bekostnad</label></fieldset>'+(P.estateFlow?.extra(u)||'')+'<p data-viewing-info hidden>Elhandel och elnät följs separat. Hyresgästens slutdatum ska bekräftas från avtalsunderlaget. Önskemålet är att fastighetsägaren betalar både elnät och elhandel från valt datum och att elen förblir inkopplad. Varje avtalsdel behöver bekräftas separat. Detta registrerar en lokal beställning, inte en bekräftelse från nätägaren.</p><p class="ow-notice">Fiktiv beställning. Ett separat besked behövs för varje avtalsdel. Inga mejl skickas.</p><button class="btn btn-primary" type="submit">Registrera ändring</button><p role="alert"></p></form></section><section class="card"><h2>Planerade ändringar och historik</h2>'+([...history].reverse().map(v=>'<article tabindex="-1" id="estate-event-'+e(v.id)+'"><h3>'+labels[v.type]+' · '+e(v.date)+'</h3><p>'+e(requestNote(v,u))+' · registrerad av '+e(v.actor)+'</p>'+(v.confirmation?'<p>Beställd elhandel: '+e(v.trade.product)+' · lokal referens '+e(v.trade.id)+'<br>Önskat elnät: '+e(v.network.provider)+' · lokal referens '+e(v.network.id)+'</p><details><summary>Visa sparat kvitto / äldre demohandling</summary><p>Till '+e(v.confirmation.to)+' · '+e(new Date(v.confirmation.at).toLocaleString("sv-SE"))+'</p>'+v.confirmation.lines.map(s=>'<p>'+e(s)+'</p>').join('')+'</details>'+delivery(v):'')+'</article>').join('')||'<p>Inga ändringar registrerade.</p>')+'</section></div>';
   }
-  P.estatePortfolio = {upgradeTestData,contractEvidence,networkOwner,occupancy,showScenario,contractStatus,overview,bind:bindPortfolio,registry,classify,prepareUnit,prepareIntake,unitKey,enabled,toggle,setting,shortcuts,attention:()=>pending().filter(({row})=>row.confirmation && row.confirmation.delivery!=='accepted').length+rentalCases().filter(row=>row.handoverStatus==='needs_info').length};
+  P.estatePortfolio = {upgradeTestData,contractEvidence,networkOwner,occupancy,showScenario,contractStatus,overview,bind:bindPortfolio,registry,classify,prepareUnit,prepareIntake,unitKey,enabled,toggle,setting,shortcuts,attention:()=>pending().filter(({row,unit})=>['missing','waiting'].includes(P.estateFlow?.caseState(row,unit))||row.confirmation && row.confirmation.delivery!=='accepted').length+rentalCases().filter(row=>row.handoverStatus==='needs_info').length};
   P.register('estate-portfolio',{
     render:()=>{if(!canUse())return '';const u=selection?.partner===P.partner && units().find(u=>u.id===selection.unit);return u?detail(u):overview();},
     bind:bindPortfolio
@@ -307,11 +329,11 @@
         legacy.before(button);
       });
     }
-    if(P.testServices && !P.testServices.right('move'))document.querySelectorAll('#estate-change,[data-estate-movein],[data-estate-viewing]').forEach(n=>n.hidden=true);
+    if(P.testServices && !P.testServices.right('move'))document.querySelectorAll('#estate-change,[data-estate-out],[data-estate-movein],[data-estate-viewing]').forEach(n=>n.hidden=true);
       bindLinks();
       document.querySelector('[data-contract-example]')?.addEventListener('click',showScenario);
       document.querySelectorAll('[data-estate-movein]').forEach(b=>b.onclick=()=>{const u=units().find(u=>u.id===b.dataset.estateMovein),property=buildings().find(b=>b.id===u.building);P.propertyIntake.openForUnit({...property,apartment:u.number});});
-      document.querySelectorAll('[data-estate-viewing]').forEach(b=>b.onclick=()=>{selection={partner:P.partner,unit:b.dataset.estateViewing};P.go('estate-portfolio');const form=document.querySelector('#estate-change');form.elements.type.value='viewing';form.elements.type.onchange();form.elements.date.focus();});
+      document.querySelectorAll('[data-estate-viewing],[data-estate-out]').forEach(b=>b.onclick=()=>{selection={partner:P.partner,unit:b.dataset.estateViewing||b.dataset.estateOut};P.go('estate-portfolio');const form=document.querySelector('#estate-change');form.elements.type.value=b.dataset.estateOut?'moveout':'viewing';form.elements.type.onchange();form.elements.date.focus();});
       const search=document.querySelector('[data-unit-search]');
       if(search)search.oninput=()=>{
         const rows=[...document.querySelectorAll('[data-unit-address]')];
@@ -326,8 +348,8 @@
       const form=document.querySelector('#estate-change');
       if(!form)return;
       document.querySelectorAll('[data-estate-retry]').forEach(button=>button.onclick=()=>sendConfirmation(P.partner,selection.unit,button.dataset.estateRetry));
-      const type=form.elements.type;
-      const update=()=>{form.querySelector('[data-viewing-info]').hidden=type.value!=='viewing';for(const [selector,show] of [['[data-in]',type.value==='movein'],['[data-out]',type.value==='moveout']]){const group=form.querySelector(selector);group.hidden=group.disabled=!show;}};
+      const type=form.elements.type,refresh=P.estateFlow?.bind(form);
+      const update=()=>{form.querySelector('[data-viewing-info]').hidden=type.value!=='viewing';for(const [selector,show] of [['[data-in]',type.value==='movein'],['[data-out]',type.value==='moveout']]){const group=form.querySelector(selector);group.hidden=group.disabled=!show;}refresh?.();};
       type.onchange=update;update();
       form.onsubmit=event=>{event.preventDefault();if(!form.reportValidity())return;const error=register(units().find(u=>u.id===selection.unit),type.value,form);if(error)form.querySelector('[role=alert]').textContent=error;};
     }
