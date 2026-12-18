@@ -1,0 +1,11 @@
+[data-flow], [data-flow-fields], #estate-change, [id^="estate-event-"] {min-width:0;overflow-wrap:anywhere}
+[data-flow] details {padding:.75rem 0;border-top:1px solid color-mix(in srgb,var(--kf-navy) 18%,transparent)}
+[data-flow] summary {font-weight:500;cursor:pointer}
+[data-flow] summary:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+[data-flow] .hub-actions {margin:1rem 0}
+[data-flow] article + article {margin-top:1.5rem}
+[data-flow] form, [data-flow] section, #estate-change fieldset {min-width:0;margin:.75rem 0}
+[data-flow] .ow-form-grid, #estate-change .ow-form-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem}
+[data-flow] input:not([type=checkbox]), #estate-change input:not([type=checkbox]), #estate-change select, [data-flow] select {min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+[data-flow] .ow-field, #estate-change .ow-field {min-width:0}
+#estate-change [hidden], [data-flow] [hidden] {display:none!important}

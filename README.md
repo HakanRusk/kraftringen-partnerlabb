@@ -415,11 +415,11 @@ Nya kursillustrationer är animerade SVG-diagram, inte nyproducerade MP4-filmer.
 Paus och reducerad rörelse respekteras. Godkännanden och orderkrav ändras inte.
 
 ### Fastighetsbestånd
-Välj testkontot Lo Förvaltare och öppna Fastighetsbestånd. På lägenheten kan
-förvaltaren föranmäla inflyttning, utflyttning och visningsel. Inflyttning med
-bekräftad testfullmakt skapar två lokala avtalsreferenser och ett oföränderligt
-bekräftelseunderlag. Ett testmejl adresseras till labbets fasta testmottagare.
-Leverantörens kvittens visas i historiken. Ingen nätägare eller Gazelle ansluts.
+Öppna beståndet som Lo Förvaltare och välj en lägenhet. Beställ inflyttningsavtal
+för en ny hyresgäst via Inflyttningsservice. Det äldre lokala serviceunderlaget
+har ett simulerat kvitto. Välj Anmäl utflyttning för separata sista avtalsdagar.
+Handlägg testbesked i det interna partnerrummet under Inflyttningsservice.
+Se [provkörning och avgränsningar](PROVA.md).
 Kraftringens administratör styr funktionen per partner under Samarbete & produkter.
 
 Partnerkonton delar fem menyingångar. Tjänster visar partnerns tilldelade
@@ -436,10 +436,9 @@ använder det befintliga flödet för fullmaktsbilagor. Excel matchar befintliga
 bostäder och sparar nya fastigheter, lägenheter och avtalsbeställningar i samma steg
 efter granskningen. Manuellt underlag utan lägenhetsnummer kan fortfarande sparas,
 men kopplas inte till beståndet. Äldre ärenden och demoavtal bevaras.
-Visningsel registrerar en lokal beställning med fastighetsägaren som betalare för
-både nät och handel; inga verkliga avtal eller nätåtgärder utförs. CRM-läsmodellen
-håller nät/handel och deras slutdatum separata. Den verkliga integrationen är
-inte ansluten. Se P-18 i docs/DECISIONS.md.
+Visningsel kräver separat bekräftad betalare och start för varje avtalsdel.
+Beställningen ger ingen fysisk inkoppling. Registrera nätbesked och faktisk
+uthyrning oberoende av avtalen. Ingen verklig integration är ansluten.
 
 ### Sammanhängande perioder och fastighetsprovision
 Perioddialogen visar tydligt En/Flera för vald typ. Intervall omfattar alla

@@ -58,7 +58,7 @@
         dashboardTable(['Hyresobjekt','Nätägare','Elnät','Elhandel'],registry.units.slice(0,5).map(u=>[P.e((registry.buildings.find(b=>b.id===u.building)?.address||'')+' · '+u.number),P.e(E.networkOwner(u)?.name||'Underlag saknas'),P.e(E.contractStatus(u,'network',date).label),P.e(E.contractStatus(u,'trade',date).label)]))+'<button class="text-button" data-go="estate-home">Visa hela beståndet</button>');
     }
     if(!salesOnly&&A.allowed('movein-contracts')){
-      const cases=(P.state.moveinContracts?.partners?.[P.partner]?.cases||[]);
+      const cases=(P.state.moveinContracts?.partners?.[P.partner]?.cases||[]).filter(c=>c.createdAt<=date);
       const service=P.moveinService?.rows(P.partner)||[];
       content+=panel('Inflyttningar och ärenden',metrics([['Registrerade inflyttningar',cases.length],['Serviceunderlag',service.length],['Behöver kompletteras',service.filter(r=>r.handoverStatus==='needs_info').length]])+
         (service.length?dashboardTable(['Hyresgäst','Adress','Inflyttning','Status'],service.slice(0,5).map(r=>[P.e(r.name),P.e(r.address),P.e(r.moveDate||'—'),P.e(P.moveinService.statusLabel(r))])):'<p>Inga serviceunderlag registrerade.</p>')+

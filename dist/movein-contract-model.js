@@ -2,7 +2,7 @@
    arbetar mot en privat kopia och sparar hela transaktionen med Portal.save. */
 (() => {
   'use strict';
-  const C=window.EstateContracts, copy=v=>JSON.parse(JSON.stringify(v));
+  const L=window.EstateLifecycle,C=window.EstateContracts, copy=v=>JSON.parse(JSON.stringify(v));
   const names={network:'Elnät',trade:'Elhandel'};
   const labels={registered:'Registrerad',approved:'Godkänd',needs_completion:'Behöver kompletteras',confirmation_sent:'Bekräftad · ångerfrist',confirmed:'Bindande',active:'Aktiv',withdrawn:'Ångrad',rejected:'Avvisad'};
   const products=['Rörligt månadspris','Rörligt kvartspris'];
@@ -61,17 +61,21 @@
     must(cmd.checked===true,'Kontrollera och markera testfullmakten.');
     const parts=['network','trade'].filter(k=>cmd.parts?.includes(k));
     must(parts.length&&Array.isArray(cmd.parts)&&parts.length===cmd.parts.length,'Välj elnät, elhandel eller båda.');
+    const starts=Object.fromEntries(parts.map(k=>[k,cmd.starts?.[k]||cmd.start]));
     const product=parts.includes('trade')?cmd.product:'';
     const leaseId=JSON.stringify([ctx.partner,unit.id,tenant.key]);
     const prior=r.cases.find(c=>c.leaseId===leaseId || (tenant.existingId && c.customerId===tenant.existingId && c.unit===unit.id));
     if(prior){
       must(!ctx.intake,'Hyresförhållandet har redan en beställning. Öppna den i Inflyttningsservice.');
-      must(prior.moveDate===cmd.start&&prior.product===product&&prior.point===cmd.point&&prior.variant===cmd.variant&&prior.parts.join()===parts.join(),
+      must(prior.moveDate===cmd.start&&parts.every(k=>(prior.starts?.[k]||prior.moveDate)===starts[k])&&prior.product===product&&prior.point===cmd.point&&prior.variant===cmd.variant&&prior.parts.join()===parts.join(),
         'Det finns redan en annan beställning för hyresförhållandet. Öppna den i ärendelistan.');
       return prior.id;
     }
     must(C.date(cmd.start)&&cmd.start>=ctx.day,'Ange ett giltigt startdatum från affärsdagen.');
-    must(!r.cases.some(c=>c.unit===unit.id&&c.moveDate===cmd.start&&c.parts.some(k=>parts.includes(k))),'En avtalsdel är redan beställd för lägenheten och startdatumet.');
+    L?.checkPoint(r,unit.id,cmd.point);
+    L?.writable(r,unit.id,ctx.day);
+    must(parts.every(k=>C.date(starts[k])&&starts[k]>=ctx.day),'Ange ett giltigt datum för varje avtalsdel.');
+    must(!r.cases.some(c=>c.unit===unit.id&&c.parts.some(k=>parts.includes(k)&&(c.starts?.[k]||c.moveDate)===starts[k])),'En avtalsdel är redan beställd för lägenheten och startdatumet.');
     must(!r.cases.some(c=>c.point===cmd.point&&c.unit!==unit.id),'Anläggnings-ID hör redan till en annan lägenhet.');
     must(!r.cases.some(c=>c.point!==cmd.point&&c.unit===unit.id),'Lägenheten har redan ett annat anläggnings-ID.');
     const networkOwner=building.networkOwner?.name||cmd.networkOwner?.trim();
@@ -80,7 +84,7 @@
     const a=fullmakt(ctx,cmd,tenant,leaseId);
     const c={id:'INF-'+ctx.newId(),partner:ctx.partner,unit:unit.id,estateUnitId:unit.id,leaseId,tenantKey:tenant.key,point:cmd.point,
       landlord:ctx.owner,address:building.address,apartment:unit.number,city:building.city,networkOwner,product,parts,variant:cmd.variant,
-      moveDate:cmd.start,createdAt:ctx.day,authority:a,orderIds:{}};
+      moveDate:cmd.start,starts,createdAt:ctx.day,authority:a,orderIds:{}};
     if(ctx.intake)Object.assign(c,copy(ctx.intake));
     checkAuthority(a,c,ctx.day);
     const snap=product?ctx.resolvePrice(product):null;
@@ -97,33 +101,55 @@
       const id=c.orderIds[kind],o={id,partner:ctx.partner,createdBy:ctx.userId,sellerId:ctx.userId,customerId:customer.id,customerSnapshot:copy(customer),
         sourceMoveinId:c.id,linkedOrderId:c.orderIds[trade?'network':'trade']||null,contractKind:kind,category:trade?'consumer':'network',
         product:trade?product:'Lägenhetstariff',supplier:trade?'Exempelhandel AB':networkOwner,channel:'Fastighetspartner',mandateVerified:true,mandateId:a.id,
-        status:'registered',statusHistory:[{status:'registered',at:ctx.day}],registeredAt:ctx.day,createdAt:ctx.day,startDate:cmd.start,requestedStart:cmd.start,
+        status:'registered',statusHistory:[{status:'registered',at:ctx.day}],registeredAt:ctx.day,createdAt:ctx.day,startDate:starts[kind],requestedStart:starts[kind],
         termType:'rolling',termMonths:'',priceListId:tariff.listId,priceSnapshot:copy(tariff),facilities:[{installationId:cmd.point,annualKwh:'',area:'SE4',network:networkOwner,profile:Array(12).fill('')}],events:[]};
       w.orders.push(o);
     }
     if(!building.networkOwner?.name){const updated=copy(registry);updated.buildings.find(b=>b.id===building.id).networkOwner={name:networkOwner,source:'fictional',updatedAt:ctx.day+'T12:00:00Z'};(s.estateRegistry||={})[ctx.partner]=updated;ctx.registry=updated;}
+    // Länka begäran om avslut till respektive inflyttningsorder. Den
+    // tidigare ägarens avtal ändras först när ett eget slutbesked registreras.
+    if(L){
+      const rows=L.snapshot(r,ctx.partner,unit.id,ctx.day).rows;
+      const release=parts.filter(k=>rows.some(x=>x.contract.kind===k&&x.contract.holderRole==='landlord'&&
+        !['withdrawn','cancelled'].includes(x.contract.lifecycle)&&(!x.contract.endsOn||x.contract.endsOn>=starts[k]))&&
+        !L.changes(r,unit.id,ctx.day).some(a=>a.legs.some(l=>l.kind===k&&l.op==='release'&&['pending','missing'].includes(L.latest(l,ctx.day).status))));
+      if(release.length){
+        const dates=Object.fromEntries(release.map(k=>[k,L.prior(starts[k])]));
+        c.releaseId=L.request(s,ctx,r,{unit:unit.id,point:cmd.point,type:'release',parts:release,date:Object.values(dates).sort()[0],
+          release:dates,caseId:c.id,orderIds:c.orderIds}).id;
+      }
+    }
     r.cases.push(c);capture(s,r,c,ctx.day,'receipt');return c.id;
   }
   function existingNetwork(s,ctx,c){
-    const fact=s.estateContractFacts?.[ctx.partner]?.[c.unit]?.network,meta=s.estateContractMeta?.[ctx.partner]?.[c.unit]?.network;
-    const contracted=ctx.registry.units.find(u=>u.id===c.unit)?.contracts?.network;
-    const stored=!!(s.estateContractFacts?.[ctx.partner]?.[c.unit]||s.estateContractMeta?.[ctx.partner]?.[c.unit]);
-    const f=stored?fact:contracted?.fact,m=(stored?meta:contracted?.meta)||{};
-    return (m.holderRef===c.customerId||m.holderRef===c.tenantKey)&&C.describe(f,{at:ctx.day,meta:m}).source==='facts'&&f.status==='active';
+    const unit=ctx.registry.units.find(u=>u.id===c.unit);
+    const {fact:f,meta:m={}}=L.evidence(s,ctx.partner,unit,'network',ctx.day);
+    return (m.holderRef===c.customerId||m.holderRef===c.tenantKey)&&C.describe(f,{at:ctx.day,meta:m}).source==='facts'&&(!f.endsOn||f.endsOn>=ctx.day);
   }
   function activate(s,ctx,r,c,o){
     const t=ctx.day+'T12:00:00Z',source='Demo-'+o.contractKind,mid='MAP-'+o.id;
     const evt={schemaVersion:'1.0',eventType:'contract.snapshot',eventId:'START-'+o.id,sourceSystem:source,sourceEnvironment:'offline',sourceRecordId:o.id,mappingRef:mid,sourceRevision:'1',occurredAt:t,
       contract:{kind:o.contractKind,sourceContractId:'AV-'+o.id,meteringPointId:c.point,startsOn:ctx.day,endsOn:null,updatedAt:t,sourceUpdatedAt:t,holderRef:o.customerId,holderRole:'tenant',holderName:o.customerSnapshot.name,payerRef:o.customerId,lifecycle:'active',verification:{state:'verified',evidenceType:'business-confirmation',originSystem:source,originRecordId:'BESKED-'+o.id,verifiedAt:t}}};
     const mapping={id:mid,state:'verified',sourceSystem:source,sourceEnvironment:'offline',meteringPointId:c.point,partnerId:ctx.partner,unitId:c.unit,validFrom:c.createdAt,validTo:null};
-    const applied=C.ingest(r.inbox,evt,[mapping],{asOf:ctx.day,receivedAt:t});
+    const unit=ctx.registry.units.find(u=>u.id===c.unit),k=o.contractKind;
+    L.checkPoint(r,c.unit,c.point);
+    L.writable(r,c.unit,ctx.day);
+    const {fact,meta}=L.evidence(s,ctx.partner,unit,k,ctx.day);
+    const active=fact&&(!fact.endsOn||fact.endsOn>=ctx.day);
+    const placeholder=meta?.source==='fictional'&&fact?.contractId?.startsWith('DEMO-')&&!r.changes?.some(a=>a.unit===c.unit)&&!s.estateContractFacts?.[ctx.partner]?.[c.unit]?.[k]?.contractId?.startsWith('contract:');
+    must(!r.changes?.some(a=>a.unit===c.unit&&a.legs.some(l=>l.kind===k&&['moveout','release'].includes(l.op)&&['pending','missing'].includes(L.latest(l,ctx.day)?.status))),
+      'Invänta slutbesked för föregående avtal.');
+    must(!(active&&!placeholder)&&!['conflict','withdrawn'].includes(meta?.quality)&&
+      !L.overlapping(r.inbox.records.filter(a=>a.unitId===c.unit),k,ctx.day),
+      'Avstämning krävs. Kontrollera tidigare avtal och sista giltighetsdag före start.');
+    L.remember(s,ctx,r,unit);
+    const applied=L.ingest(r,ctx.partner,c.unit,ctx.day,evt,mapping);
     must(applied.outcome==='applied','Leveransbeskedet kunde inte verifieras. Kontrollera anläggningskopplingen.');
     r.inbox=applied.state;
     const p=C.project(r.inbox,{partnerId:ctx.partner,unitId:c.unit,asOf:ctx.day,now:t,lastSuccessfulSyncAt:t});
     must(p.metadata[o.contractKind]?.quality==='verified'&&p.facts[o.contractKind]?.status==='active','Flera avtal eller otillräckligt underlag för lägenheten. Stäm av avtalsuppgifterna före start.');
     const oldFact=s.estateContractFacts?.[ctx.partner]?.[c.unit]?.[o.contractKind];
     must(!oldFact?.updatedAt||oldFact.updatedAt<=t,'En nyare avtalsuppgift finns redan för lägenheten.');
-    const unit=ctx.registry.units.find(u=>u.id===c.unit);
     const exists=!!(s.estateContractFacts?.[ctx.partner]?.[c.unit]||s.estateContractMeta?.[ctx.partner]?.[c.unit]);
     for(const [key,value,base] of [['estateContractFacts',p.facts,'fact'],['estateContractMeta',p.metadata,'meta']]){
       const partnerValues=((s[key]||={})[ctx.partner]||={}),row=(partnerValues[c.unit]||={});
@@ -154,7 +180,7 @@
     if(step==='withdrawn')must(ctx.day<=o.withdrawalUntil,'Ångerfristen har löpt ut.');
     if(step==='active'){
       must(ctx.day>=o.startDate,'Leveransstarten ligger framåt i tiden.');
-      if(o.contractKind==='trade')must(n?n.status==='active':existingNetwork(s,ctx,c),'Invänta aktivt nätavtal för hyresgästen.');
+      if(o.contractKind==='trade')must((!n||n.status==='active')&&existingNetwork(s,ctx,c),'Invänta aktivt nätavtal för hyresgästen.');
       activate(s,ctx,r,c,o);o.activeAt=ctx.day;
     }
     if(step==='registered')delete o.approvedAt;
@@ -162,5 +188,5 @@
     if(step==='confirmation_sent')capture(s,r,c,ctx.day,'confirmation',o);
     return o.id;
   }
-  window.MoveInContractModel={register,advance,deadline,plus,names,labels,transitions,products,fixtureTenants};
+  window.MoveInContractModel={records,register,advance,deadline,plus,names,labels,transitions,products,fixtureTenants};
 })();
