@@ -5,6 +5,7 @@ Avslutade uppgifter och äldre prioriteringar finns i docs/archive/2026-10-14/BA
 
 | Prioritet / ID | Nästa leverans | Klart när / beroende |
 | --- | --- | --- |
+| Klar lokalt · MARKNAD-01 | Elmarknadsrapport på översikten | Daterat SE4-kort med källor, rollanpassad läsning och återgång. |
 | Klar v36 · QA-01 | Aktivera CI för Node/DOM och centrala Chromiumflöden | Faktisk grön GitHub-körning för aktuell PR-revision; ingen automatisk publicering. |
 | Klar v36 · PERIOD-01 | Kronologiska periodval med rätt delperiodsmärkning | Månad/kvartal nyast först, september initialt, oförändrade data/jämförelser. |
 | Klar v36 · DOC-01 | Kort arbetsminne, historik i arkiv, en definition per beslut | Gällande regler/bevarande/godkännandekrav kvar; beslut länkas. |

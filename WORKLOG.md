@@ -1,3 +1,15 @@
+# Elmarknaden på översikten · 21 december 2026
+
+Håkan har beställt rapporten för vecka 51 i Partnerportalen. Basen är
+GitHub-main 2dbfc9f72aaf5ff44980b9b8afaf97c16375f433 med samma träd som
+privat version 55. Rapporttexten ligger utanför publikt GitHub. Översikten
+hämtar texten först när användaren öppnar kortet. Kundvyn saknar kortet.
+Ingen ändring av scheman, kunddata eller åtkomst.
+
+Lokalt godkända 42 Node-/DOM-sviter efter korrigering av ett automatiskt
+anrop. Kontroll av sex demokonton, åtta källor och interna rekommendationer
+med lokal rapportdata. Layout granskad på dator samt vid 320 och 390 px.
+
 # Integration av lägenhetens avtalsflöde · 18 december 2026
 
 Utgångspunkt för kodändringen är 2c21837cbc74215fbd0546afb608ed869e1ab650.
