@@ -215,6 +215,7 @@
     $('#nav').innerHTML=navForView().map(([id,label,ic])=>{const active=id===P.page||(id==='property-intake'&&['movein','property-manual','property-import'].includes(P.page))||(id==='offers'&&['agreements','documents'].includes(P.page))||(id==='partners'&&['partner-detail','partner-sales','partner-insights','employee-channel','property-results','property-partnership'].includes(P.page));return `<button class="nav-button ${active?'active':''}" data-go="${id}" aria-current="${active?'page':'false'}">${icon(ic)}<span>${label}</span></button>`;}).join('');
     document.body.classList.remove('property-resident-preview');
     const route=routeForView();$('#view').innerHTML=route?route.render():'<div class="empty">Vyn förbereds.</div>';route?.bind?.();P.afterRender?.();
+    if(P.page==='overview')P.mountMarketReport?.($('#view'));
   };
   const badge=status=>`<span class="pill status-${e(status)}">${statuses[status]||e(status)}</span>`;
   const head=(title,subtitle,action='')=>`<div class="page-head"><div><span class="eyebrow">PARTNERPORTAL / ${P.role==='internal'?'INTERNT TEAM':e(partners[P.partner])}</span><h1>${title}</h1><p class="muted">${subtitle}</p></div>${action}</div>`;

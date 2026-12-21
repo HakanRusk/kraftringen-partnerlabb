@@ -11,6 +11,19 @@ Privat Sites-inloggning gäller; källkoden är publik.
 Verifierad publiceringsstatus och kvarstående kontroller finns i WORKLOG.md
 och GITHUB-STATUS.md. Utvecklingsagent och schemaläggning aktiveras separat.
 
+## Elmarknaden på översikten
+
+Efter inloggning i Kraftringens vy eller som partner visas ett kort för vecka 51,
+14–20 december 2026. **Läs rapporten** öppnar priser, stöd, avtalsläget och
+källor ovanpå översikten. Kraftringens vy visar också tre rekommendationer.
+Rapporten är daterad och ligger utanför demoklockan och rapportfiltren.
+
+Kortet hämtar texten först vid öppning via den privata sajtens
+`/api/market-report.json`. Text och råd ligger i värdsajtens inställningar
+`MARKET_REPORT` respektive `MARKET_ACTIONS`, utanför den publika källkoden.
+Den statiska demon saknar den tjänsten. Rollvalet styr presentationen i
+prototypen. Det är sajtens ägaråtkomst som skyddar innehållet.
+
 ## Resultat och partnerns ersättningsvillkor
 
 Partnerns meny heter **Resultat**. Flikar, tabeller, beräkningar och Excelunderlag
