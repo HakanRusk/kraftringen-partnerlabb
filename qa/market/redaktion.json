@@ -1,0 +1,68 @@
+{
+  "report": {
+    "schemaVersion": 1,
+    "revision": 1,
+    "period": {
+      "start": "2026-12-14",
+      "end": "2026-12-20"
+    },
+    "publishedOn": "2026-12-21",
+    "headline": "Lägre veckopris i söder",
+    "intro": "Den här övningsrapporten visar hur en avslutad prisvecka presenteras i de tre tjänsterna. Alla priser och besked är påhittade.",
+    "notes": "SE4 omfattar bland annat Skåne. Förändringen avser veckan före den redovisade perioden.",
+    "priceSourceId": "spot",
+    "sources": [
+      {
+        "id": "spot",
+        "label": "Prisunderlag · testkälla",
+        "url": "https://pris.example/veckor/2026-12-14"
+      },
+      {
+        "id": "news",
+        "label": "Marknadsbesked · testkälla",
+        "url": "https://nyheter.example/besked"
+      }
+    ],
+    "sections": [
+      {
+        "kind": "forecast",
+        "title": "Prisutsikter",
+        "text": "I testscenariot väntas milt väder. Prognosen är osäker och kan ändras med temperaturen.",
+        "sourceIds": [
+          "news"
+        ]
+      },
+      {
+        "kind": "unchanged",
+        "title": "Högkostnadsskydd",
+        "text": "I den här simuleringen finns inga nya beslut om stöd.",
+        "sourceIds": [
+          "news"
+        ]
+      },
+      {
+        "kind": "analysis",
+        "title": "Privatkunder och elavtal",
+        "text": "Jämför villkoren för fast och rörligt pris utifrån hushållets förbrukning.",
+        "sourceIds": []
+      },
+      {
+        "kind": "analysis",
+        "title": "Småföretag",
+        "text": "Kontrollera när verksamheten använder mest el och vilka timmar som styr kostnaden.",
+        "sourceIds": []
+      }
+    ]
+  },
+  "internal": {
+    "schemaVersion": 1,
+    "periodStart": "2026-12-14",
+    "publishedOn": "2026-12-21",
+    "revision": 1,
+    "actions": [
+      "Förbered ett räkneexempel för ett typhushåll.",
+      "Ta fram en jämförelse för småföretag med hög förbrukning dagtid.",
+      "Stäm av veckans kundfrågor med säljteamet."
+    ]
+  }
+}

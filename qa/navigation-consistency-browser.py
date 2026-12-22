@@ -28,6 +28,11 @@ async def main():
             snapshots={}
             for route in ('overview','estate-home','movein-contracts','estate-cases','support','academy'):
                 await page.evaluate('(route)=>Portal.go(route)',route)
+                if route=='overview':
+                    # Jämför hela vyerna först när rapportkortet har fått sitt svar.
+                    cta=page.locator('#view .market-open .market-cta')
+                    await expect(cta).to_be_visible()
+                    await expect(cta).not_to_have_text('Hämtar …')
                 assert await page.locator('#nav').inner_text()==lo_menu
                 snapshots[route]=await page.locator('#view').inner_text()
                 assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,route)
@@ -40,6 +45,11 @@ async def main():
             await page.evaluate("Portal.prototypeUsers.signIn('demo-estate-manager')")
             for route,body in snapshots.items():
                 await page.evaluate('(route)=>Portal.go(route)',route)
+                if route=='overview':
+                    # Jämför hela vyerna först när rapportkortet har fått sitt svar.
+                    cta=page.locator('#view .market-open .market-cta')
+                    await expect(cta).to_be_visible()
+                    await expect(cta).not_to_have_text('Hämtar …')
                 assert await page.locator('#nav').inner_text()==lo_menu
                 assert await page.locator('#view').inner_text()==body,(width,route)
             await expect(page.locator('#portal-demo-controls')).to_be_hidden()

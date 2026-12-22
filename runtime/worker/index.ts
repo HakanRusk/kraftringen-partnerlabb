@@ -1,3 +1,4 @@
+import { marketResponse } from '../server/market-api.mjs';
 import { customerApproval } from '../server/customer-approval.mjs';
 import { sendOrderMail } from '../server/order-mail.mjs';
 import handler from "vinext/server/fetch-handler";
@@ -13,14 +14,7 @@ const worker = {
       if(path === '/')return env.ASSETS.fetch(new Request(new URL('/customer-approval.html',request.url),request));
       return env.ASSETS.fetch(request);
     }
-    if(path === '/api/market-report.json') {
-      if (request.method !== 'GET') return new Response(null, {status:405});
-      const {MARKET_REPORT, MARKET_ACTIONS} = env as Cloudflare.Env & {MARKET_REPORT?:string; MARKET_ACTIONS?:string};
-      if (!MARKET_REPORT) return new Response(null, {status:404});
-      const data = JSON.parse(MARKET_REPORT);
-      if (MARKET_ACTIONS && new URL(request.url).searchParams.get('actions') === '1') data.actions = JSON.parse(MARKET_ACTIONS);
-      return Response.json(data, {headers:{'Cache-Control':'private, no-store'}});
-    }
+    if(path === '/api/market-report.json') return marketResponse(request,env);
     if(path === '/api/order-approval') {
       const url = new URL(request.url);
       if(request.method !== 'GET')return new Response('Method not allowed',{status:405});

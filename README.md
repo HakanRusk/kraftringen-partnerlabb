@@ -13,16 +13,15 @@ och GITHUB-STATUS.md. Utvecklingsagent och schemaläggning aktiveras separat.
 
 ## Elmarknaden på översikten
 
-Efter inloggning i Kraftringens vy eller som partner visas ett kort för vecka 51,
-14–20 december 2026. **Läs rapporten** öppnar priser, stöd, avtalsläget och
-källor ovanpå översikten. Kraftringens vy visar också tre rekommendationer.
-Rapporten är daterad och ligger utanför demoklockan och rapportfiltren.
+Kortet hämtar period, publiceringsdatum, SE4 och prisförändring från
+`/api/market-report.json?view=summary`. **Läs rapporten** hämtar samma utgåvas
+partneruppgifter med källor och uppdaterar även kortet vid ett veckobyte.
+En sen utgåva får en varning. Rapporten är oberoende av demoklockan.
+Tre interna råd kräver ett separat anrop med serververifierad behörighet.
+Den statiska demon saknar tjänsten. Inga verkliga rapporter lagras i koden.
 
-Kortet hämtar texten först vid öppning via den privata sajtens
-`/api/market-report.json`. Text och råd ligger i värdsajtens inställningar
-`MARKET_REPORT` respektive `MARKET_ACTIONS`, utanför den publika källkoden.
-Den statiska demon saknar den tjänsten. Rollvalet styr presentationen i
-prototypen. Det är sajtens ägaråtkomst som skyddar innehållet.
+[Rapportformat, inläsning, migration och provning](docs/MARKET-REPORT.md).
+Måndagsjobbets resultat behöver överföras och redigeras före inläsning.
 
 ## Resultat och partnerns ersättningsvillkor
 
