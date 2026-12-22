@@ -53,7 +53,7 @@
       signal.removeEventListener('abort',cancel);
     }
   }
-  const warning=meta=>[
+  const warning=meta=>meta.historical?'Arkiverad utgåva · '+meta.id:[
     meta.fallback?'Senaste underlaget kunde inte läsas. Visar senast godkända rapport.':'',
     meta.stale?'Uppdatering saknas för veckan som börjar '+date.format(new Date(meta.expectedStart))+'.':''
   ].filter(Boolean).join(' ');
@@ -189,16 +189,56 @@
       }
       const advice=el('section','market-internal');
       if (internal) article.append(advice);
-      article.append(closeButton('Tillbaka till översikten'));
+      const archive=el('details','market-history');
+      archive.append(el('summary','','Tidigare rapporter och rättelser'));
+      const results=el('div','market-list');
+      const more=el('button','market-more','Visa rapporter');
+      more.type='button';
+      const msg=el('p','market-date');
+      msg.setAttribute('role','status');
+      let cursor='',loaded=false;
+      async function loadPage() {
+        if (more.disabled) return;
+        more.disabled=true;
+        try {
+          const page=await get('?view=archive&cursor='+encodeURIComponent(cursor),lifetime.signal);
+          if (!active() || !dialog.open) return;
+          for (const item of page.items) {
+            const b=el('button','',item.start+' – '+item.end+' · version '+item.revision);
+            b.type='button';
+            b.disabled=item.id===meta.id;
+            b.addEventListener('click',async()=>{
+              b.disabled=true;
+              try {
+                const data=parse(await get('?history='+encodeURIComponent(item.id),lifetime.signal),true);
+                if (data.meta.id!==item.id) throw Error();
+                if (active() && dialog.open && reader===dialog) {
+                  dialog.close();show(data);
+                }
+              } catch {msg.textContent='Kunde inte öppna utgåvan.';}
+              finally {b.disabled=false;}
+            });
+            results.append(b);
+          }
+          cursor=page.next;loaded=true;
+          msg.textContent=results.childElementCount?'':'Inga sparade rapporter ännu.';
+          more.hidden=!cursor;more.textContent='Visa fler';
+        } catch {msg.textContent='Kunde inte läsa arkivet. Försök igen.';}
+        finally {more.disabled=false;}
+      }
+      more.addEventListener('click',loadPage);
+      archive.addEventListener('toggle',()=>{if (archive.open && !loaded) loadPage();});
+      archive.append(results,msg,more);
+      article.append(archive,closeButton('Tillbaka till översikten'));
       dialog.append(bar,article); box.append(dialog);
       dialog.addEventListener('close',()=>{
         dialog.remove();
-        if (active()) button.focus({preventScroll:true});
+        if (active() && reader===dialog) button.focus({preventScroll:true});
       },{once:true});
       dialog.showModal();
       if (internal && !error) {
         advice.setAttribute('aria-live','polite');
-        get('?actions=1&issue='+encodeURIComponent(meta.id),lifetime.signal).then(result=>{
+        get('?actions=1&issue='+encodeURIComponent(meta.id)+(meta.historical?'&history='+encodeURIComponent(meta.id):''),lifetime.signal).then(result=>{
           if (!active() || !dialog.open || reader!==dialog || !P.prototypeUsers.internal()) return;
           if (result.id!==meta.id || result.actions?.length!==3 || !result.actions.every(t=>typeof t==='string' && t.trim())) throw Error();
           const list=el('ol');

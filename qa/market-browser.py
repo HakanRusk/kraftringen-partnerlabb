@@ -27,6 +27,12 @@ def intercept(route):
         return route.abort()
     if parsed.path == '/api/market-report.json':
         params = parse_qs(parsed.query)
+        if params.get('view')==['archive']:
+            return route.fulfill(json={'items':[{'id':'2026-W51-r1','start':'2026-12-14','end':'2026-12-20','revision':1}],'next':None})
+        if 'history' in params:
+            assert params['history']==['2026-W51-r1']
+            data=responses['w51']['full']['body']
+            return route.fulfill(json={**data,'meta':{**data['meta'],'historical':True}})
         kind = ('internal' if state['auth'] else 'denied') if 'actions' in params else ('summary' if 'view' in params else 'full')
         calls.append(kind)
         if state['offline']:
@@ -127,6 +133,15 @@ with sync_playwright() as pw:
         p.locator('.market-article .market-close').click()
         expect(card).to_be_focused()
         print('PASS Bredd',width,'px och återgång med knapp')
+    card.click()
+    p.locator('.market-history summary').click()
+    p.locator('.market-list button').first.click()
+    expect(p.locator('.market-reader')).to_have_count(1)
+    expect(p.locator('.market-se4')).to_contain_text('112,5')
+    expect(p.locator('dialog .market-status')).to_contain_text('Arkiverad')
+    close()
+    expect(card).to_contain_text('11 januari 2027')
+    print('PASS Arkivet öppnar vald utgåva utan att ändra aktuellt rapportkort')
     state['offline']=True
     card.click()
     expect(p.locator('.market-reader .market-status')).to_contain_text('misslyckades')

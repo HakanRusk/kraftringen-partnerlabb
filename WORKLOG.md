@@ -1,3 +1,12 @@
+# Veckoleverans · 22 december 2026
+
+Håkan har beställt att gå vidare med automatisk överföring av måndagsrapporten.
+Bas 096ab19a8e49657114b8c9afbcb350f72a51246b. Ny rapporttabell, tjänsteinläsning,
+versionsarkiv, återläsning och signerad distribution till Fastighetsregistret.
+Portalens tidigare konfiguration finns kvar som reserv. Åtkomst och övriga jobb
+bevaras. Veckokollen har inte verifierad redigeringsåtkomst.
+Lokalt test av migrering, validering, dubbletter, rättelser och isolering godkänt.
+
 # Integration av elmarknadsrapporten · 22 december 2026
 
 Håkan har beställt GitHub-uppdatering och publicering på den privata sajten.

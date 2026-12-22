@@ -1,3 +1,4 @@
+import { publish } from '../server/market-publish.mjs';
 import { marketResponse } from '../server/market-api.mjs';
 import { customerApproval } from '../server/customer-approval.mjs';
 import { sendOrderMail } from '../server/order-mail.mjs';
@@ -14,6 +15,7 @@ const worker = {
       if(path === '/')return env.ASSETS.fetch(new Request(new URL('/customer-approval.html',request.url),request));
       return env.ASSETS.fetch(request);
     }
+    if(path === '/api/market-publish') return publish(request,env);
     if(path === '/api/market-report.json') return marketResponse(request,env);
     if(path === '/api/order-approval') {
       const url = new URL(request.url);
