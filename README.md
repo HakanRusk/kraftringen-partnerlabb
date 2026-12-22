@@ -21,7 +21,8 @@ Tre interna råd kräver ett separat anrop med serververifierad behörighet.
 Den statiska demon saknar tjänsten. Inga verkliga rapporter lagras i koden.
 
 [Rapportformat, inläsning, migration och provning](docs/MARKET-REPORT.md).
-Måndagsjobbets resultat behöver överföras och redigeras före inläsning.
+Måndagsjobbet använder det privata gränssnittet för rapportarkivet.
+Läsaren visar tidigare utgåvor och rättelser under rapporttexten.
 
 ## Resultat och partnerns ersättningsvillkor
 

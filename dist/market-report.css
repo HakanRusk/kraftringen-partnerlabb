@@ -160,3 +160,8 @@ body:has(.market-reader[open]) { overflow: hidden; }
   .market-brief .market-open { grid-template-columns: minmax(0,1fr); }
   .market-brief .market-quote { grid-template-columns: minmax(0,auto) auto; overflow-wrap: anywhere; }
 }
+.market-history { margin-top:1.5rem; border-top:1px solid var(--mr-line); padding-top:1rem }
+.market-history summary { cursor:pointer; font-weight:700; padding:.6rem 0 }
+.market-history button { display:block; font:inherit; font-size:.92rem; color:var(--mr-dark); background:var(--mr-pale); border:0; border-radius:.6rem; padding:.7rem; margin:.4rem 0; width:100%; text-align:left; height:auto; white-space:normal; cursor:pointer }
+.market-history button[hidden] {display:none}
+.market-history button:disabled {opacity:.65;cursor:default}

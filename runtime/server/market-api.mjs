@@ -1,3 +1,4 @@
+import {archive,byId} from './market-archive.mjs';
 import {latestIssue,readActions} from './market-store.mjs';
 import {kinds} from './market-format.mjs';
 
@@ -36,7 +37,8 @@ export async function marketResponse(request,env,now=new Date()) {
   const actions=params.has('actions');
   if (actions && !await canReadActions(env,request)) return reply({error:'forbidden'},403);
   try {
-    const issue=await latestIssue(env,now);
+    if (params.get('view')==='archive') return archive(env.DB,params.get('cursor')||'');
+    const issue=params.has('history') ? await byId(env.DB,params.get('history'),now) : await latestIssue(env,now);
     if (!issue) return reply({error:'missing'},404);
     const {report,meta}=issue;
     if (actions) {
