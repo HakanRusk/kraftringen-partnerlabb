@@ -6,6 +6,10 @@ Den nya läsaren klarade den befintliga partnerutgåvan. Intern åtkomst
 kräver Sites-inloggning och matchning mot den skyddade ägaradressen.
 Äldre råd kopplas till sin verifierade utgåva via konfiguration.
 Testet för marknadskortet ingår även i Chromiumkörningen.
+Körning 51115518468 klarade rapportens Chromiumprov vid 320, 390, 768
+och 1440 px. Två tester för likhet mellan förhandsvisning och partnervy
+läste översikten innan det nya rapportsvaret säkert nått båda vyerna.
+Båda inväntar nu färdig knapptext före samma fullständiga jämförelse.
 Inga ändringar av schema, målgrupp, andra tjänster eller databas.
 
 # Lokal kandidat för återanvändbar elmarknadsrapport · 22 december 2026

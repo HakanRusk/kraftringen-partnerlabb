@@ -25,6 +25,11 @@ async def main():
             snapshots={}
             for route in ('overview','partner-hub-results','property-results','movein-contracts','estate-home'):
                 await page.evaluate('(route)=>Portal.go(route)',route)
+                if route=='overview':
+                    # Jämför hela vyerna först när rapportkortet har fått sitt svar.
+                    cta=page.locator('#view .market-open .market-cta')
+                    await expect(cta).to_be_visible()
+                    await expect(cta).not_to_have_text('Hämtar …')
                 content=await page.locator('#view').inner_text()
                 assert not re.search(r'provision|kickback|ersättning|förskott|fakturaunderlag',content,re.I),(width,route)
                 assert not re.search(r'provision|ersättning',await page.locator('#nav').inner_text(),re.I)
@@ -34,6 +39,11 @@ async def main():
             await page.evaluate("Portal.prototypeUsers.signIn('demo-estate-manager')")
             for route,body in snapshots.items():
                 await page.evaluate('(route)=>Portal.go(route)',route)
+                if route=='overview':
+                    # Jämför hela vyerna först när rapportkortet har fått sitt svar.
+                    cta=page.locator('#view .market-open .market-cta')
+                    await expect(cta).to_be_visible()
+                    await expect(cta).not_to_have_text('Hämtar …')
                 assert await page.locator('#view').inner_text()==body
             await page.goto(BASE+'#test-users')
             await page.locator('[data-pu-login="demo-admin"]').click()
