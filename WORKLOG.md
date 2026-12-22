@@ -1,3 +1,22 @@
+# Integration av elmarknadsrapporten · 22 december 2026
+
+Håkan har beställt GitHub-uppdatering och publicering på den privata sajten.
+Basen är PR 150. Version 56 gav fyra prisområden, åtta källor och tre råd.
+Den nya läsaren klarade den befintliga partnerutgåvan. Intern åtkomst
+kräver Sites-inloggning och matchning mot den skyddade ägaradressen.
+Äldre råd kopplas till sin verifierade utgåva via konfiguration.
+Testet för marknadskortet ingår även i Chromiumkörningen.
+Inga ändringar av schema, målgrupp, andra tjänster eller databas.
+
+# Lokal kandidat för återanvändbar elmarknadsrapport · 22 december 2026
+
+Bas 25b5ecd269b48663ca0ee8e1de1d7382bf982330, PR 150. Separat
+partnerutgåva och interna råd. Simulerade veckor 51, 52, 53 och 1.
+Validerad import från svensk pristabell och lokal SQLite. Testad med
+45 Node-/DOM-sviter utan fel, inklusive åtta konton och partnerförhandsvisning.
+Chromiumkontroll, serverbygg, verklig lagring och identitetstjänst återstår.
+Oförändrade scheman. Ingen GitHub-ändring eller publicering genom detta prov.
+
 # Elmarknaden på översikten · 21 december 2026
 
 Håkan har beställt rapporten för vecka 51 i Partnerportalen. Basen är

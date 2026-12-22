@@ -132,3 +132,31 @@ body:has(.market-reader[open]) { overflow: hidden; }
   .market-reader .market-prices :is(th,td) { padding: .45rem .15rem; }
   .market-reader .market-bar { font-size: .875rem; }
 }
+.market-brief .market-status:not(:empty) {
+  margin: .55rem 0;
+  padding: .65rem .95rem;
+  color: var(--mr-dark);
+  background: var(--mr-pale);
+  border-left: .3rem solid var(--mr-detail);
+  border-radius: .4rem;
+  font-size: .92rem;
+  line-height: 1.5;
+}
+.market-brief .market-published { font-size: .8rem; }
+.market-brief .market-internal:not(:empty) {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background: var(--mr-pale);
+  border-radius: .75rem;
+}
+.market-brief .market-internal h3 { margin-top: 0; border-top: 0; padding-top: 0; }
+.market-brief .market-open[aria-busy] { cursor: progress; }
+.market-brief .market-prices :is(th,td) { overflow-wrap: anywhere; }
+@container (max-width: 620px) {
+  .market-open .market-published { flex-basis: 100%; }
+  .market-open .market-unit { font-size: .8rem; }
+}
+@container (max-width: 430px) {
+  .market-brief .market-open { grid-template-columns: minmax(0,1fr); }
+  .market-brief .market-quote { grid-template-columns: minmax(0,auto) auto; overflow-wrap: anywhere; }
+}

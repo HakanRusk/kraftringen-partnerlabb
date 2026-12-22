@@ -1,0 +1,252 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Elmarknaden · partnerutgåva v1",
+  "description": "Kontrollera även period, referenser, prisprecision och publiceringsdag med validateReport.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "revision",
+    "period",
+    "publishedOn",
+    "headline",
+    "intro",
+    "prices",
+    "notes",
+    "priceSourceId",
+    "sources",
+    "sections"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "end": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      }
+    },
+    "publishedOn": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "headline": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "\\S"
+    },
+    "intro": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 3000,
+      "pattern": "\\S"
+    },
+    "prices": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "area",
+          "orePerKWh",
+          "changePct"
+        ],
+        "properties": {
+          "area": {
+            "enum": [
+              "SE1",
+              "SE2",
+              "SE3",
+              "SE4"
+            ]
+          },
+          "orePerKWh": {
+            "type": "number",
+            "exclusiveMinimum": -1000000000,
+            "exclusiveMaximum": 1000000000
+          },
+          "changePct": {
+            "type": "number",
+            "exclusiveMinimum": -1000000000,
+            "exclusiveMaximum": 1000000000
+          }
+        }
+      },
+      "allOf": [
+        {
+          "contains": {
+            "properties": {
+              "area": {
+                "const": "SE1"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "area": {
+                "const": "SE2"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "area": {
+                "const": "SE3"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "area": {
+                "const": "SE4"
+              }
+            }
+          }
+        }
+      ],
+      "description": "Veckomedel i öre/kWh utan moms, skatt, elnät, påslag eller fasta avgifter. changePct är procent mot föregående vecka, exempelvis −4 för fyra procents fall."
+    },
+    "notes": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 3000,
+      "pattern": "\\S"
+    },
+    "priceSourceId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240,
+            "pattern": "\\S"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 2048
+          }
+        }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "title",
+          "text",
+          "sourceIds"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "fact",
+              "decision",
+              "proposal",
+              "forecast",
+              "analysis",
+              "unchanged",
+              "legacy"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240,
+            "pattern": "\\S"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 6000,
+            "pattern": "\\S"
+          },
+          "sourceIds": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 40,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,40}$"
+            },
+            "uniqueItems": true
+          }
+        },
+        "if": {
+          "properties": {
+            "kind": {
+              "enum": [
+                "fact",
+                "decision",
+                "proposal",
+                "forecast",
+                "unchanged"
+              ]
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "sourceIds": {
+              "minItems": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

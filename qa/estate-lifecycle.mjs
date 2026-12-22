@@ -20,7 +20,13 @@ async function boot(saved=[]){
 }
 import './estate-twelve.mjs';
 const {P,d,w,dom}=await boot(),A=P.prototypeUsers,B=P.moveinContracts,E=P.estatePortfolio,L=w.EstateLifecycle;
-let sent=0;w.fetch=()=>{sent++;throw Error('Oväntat anrop')};
+let sent=0;
+w.fetch=(url,options={})=>{
+  // Översikten läser enbart rapportkortet. Behåll spärren mot alla utskick.
+  if(url==='/api/market-report.json?view=summary' && (options.method??'GET')==='GET' && options.body==null)
+    return Promise.resolve({ok:false,status:404});
+  sent++;throw Error('Oväntat anrop');
+};
 const p='estate1',unit='a2',point='735999000000000103';
 const r=()=>P.state.moveinContracts.partners[p],u=()=>E.registry().units.find(x=>x.id===unit);
 const manager=()=>A.signIn('demo-estate-manager'),admin=()=>A.signIn('demo-admin');

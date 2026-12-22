@@ -1,122 +1,219 @@
 (() => {
   'use strict';
-  const P = window.Portal;
-  const issue = {edition: 'Vecka 51 · 14–20 december 2026', price: '193,3', change: '−16 %'};
-  P.mountMarketReport = (view) => {
-    const user = P.prototypeUsers?.current();
-    if (P.page !== 'overview' || !user || user.role.startsWith('customer')) return;
-    view.prepend(marketCard(P.role === 'internal' && P.prototypeUsers.internal()));
+  const P=window.Portal;
+  const url='/api/market-report.json';
+  const number=new Intl.NumberFormat('sv-SE',{maximumFractionDigits:4});
+  const price=new Intl.NumberFormat('sv-SE',{minimumFractionDigits:1,maximumFractionDigits:4});
+  const date=new Intl.DateTimeFormat('sv-SE',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  const delta=n=>(n>0?'+':'')+number.format(n)+' %';
+  const el=(tag,cls,label)=>{
+    const node=document.createElement(tag);
+    if (cls) node.className=cls;
+    if (label!=null) node.textContent=label;
+    return node;
   };
-
-  function marketCard(includeActions) {
-    function element(tag, cls, label) {
-      const node = document.createElement(tag);
-      if (cls) node.className = cls;
-      if (label) node.textContent = label;
-      return node;
-    }
-    let report;
-    const linkTo = (index) => {
-      const [label, url] = report.sources[index];
-      const link = element('a', '', label);
-      if (new URL(url).protocol === 'https:') {
-        link.href = url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-      }
-      return link;
-    };
-    const box = element('div', 'market-brief');
-    const button = element('button', 'market-open');
-    button.type = 'button';
-    button.setAttribute('aria-haspopup', 'dialog');
-    const title = element('span', 'market-edition');
-    title.append(element('strong', '', 'Elmarknaden'), element('span', '', issue.edition));
-    const price = element('span', 'market-quote');
-    price.append(element('strong', '', 'SE4  ' + issue.price + ' öre/kWh'),
-      element('span', 'market-change', issue.change), element('span', 'market-unit', 'Spotpris exkl. moms'));
-    button.append(title, price, element('span', 'market-cta', 'Läs rapporten'));
-    box.append(button);
-
-    function open() {
-      const dialog = element('dialog', 'market-reader');
-      dialog.setAttribute('aria-labelledby', 'market-title');
-      const bar = element('div', 'market-bar');
-      const close = element('button', 'market-close', 'Stäng');
-      close.type = 'button';
-      close.addEventListener('click', () => dialog.close());
-      bar.append(element('strong', '', 'Elmarknaden · ' + report.date), close);
-      const article = element('article', 'market-article');
-      const heading = element('h2', '', report.headline);
-      heading.id = 'market-title';
-      article.append(element('p', 'market-date', report.edition), heading,
-        element('p', 'market-lead', report.intro), element('h3', '', 'Veckans spotpriser'));
-      const table = element('table', 'market-prices');
-      const top = table.createTHead().insertRow();
-      for (const label of ['Elområde', 'Öre/kWh', 'Mot föreg. vecka']) {
-        const col = element('th', '', label);
-        col.scope = 'col';
-        top.append(col);
-      }
-      const body = table.createTBody();
-      for (const [area, value, delta] of report.prices) {
-        const row = body.insertRow();
-        const name = element('th', '', area);
-        name.scope = 'row';
-        row.append(name, element('td', '', value), element('td', '', delta));
-        if (area === 'SE4') row.className = 'market-se4';
-      }
-      article.append(table, element('p', 'market-caption',
-        'Veckomedel exklusive moms, energiskatt, elnät, påslag och fasta avgifter. Kundens totala kostnad beror på avtal och förbrukning.'),
-        element('p', '', report.notes), linkTo(0));
-      for (const [section, subtitle, text, refs] of report.sections) {
-        if (section) article.append(element('h3', '', section));
-        article.append(element('h4', '', subtitle), element('p', '', text));
-        if (refs?.length) {
-          const links = element('div', 'market-sources');
-          for (const ref of refs) links.append(linkTo(ref));
-          article.append(links);
-        }
-      }
-      if (includeActions && report.actions?.length) {
-        const list = element('ol');
-        for (const action of report.actions) list.append(element('li', '', action));
-        article.append(element('h3', '', 'Tre rekommendationer för Kraftringens sälj- och marknadsarbete'), list);
-      }
-      const back = element('button', 'market-close', 'Tillbaka till översikten');
-      back.type = 'button';
-      back.addEventListener('click', () => dialog.close());
-      article.append(back);
-      dialog.append(bar, article);
-      box.append(dialog);
-      dialog.addEventListener('close', () => {
-        dialog.remove();
-        if (button.isConnected) button.focus({preventScroll:true});
-      }, {once:true});
-      dialog.showModal();
-    }
-    button.addEventListener('click', async () => {
-      if (button.hasAttribute('aria-busy')) return;
-      const label = button.querySelector('.market-cta');
-      button.setAttribute('aria-busy', 'true');
-      label.textContent = 'Hämtar …';
-      try {
-        if (!report) {
-          const response = await fetch('/api/market-report.json' + (includeActions ? '?actions=1' : ''), {cache:'no-store'});
-          if (!response.ok) throw Error();
-          const data = await response.json();
-          if (data.edition !== issue.edition) throw Error();
-          report = data;
-        }
-        if (button.isConnected) open();
-      } catch {
-        report = undefined;
-        if (button.isConnected) P.toast('Rapporten kunde inte hämtas. Försök igen om en stund.');
-      } finally {
-        label.textContent = 'Läs rapporten';
-        button.removeAttribute('aria-busy');
-      }
-    });
-    return box;
+  function audience() {
+    const u=P.prototypeUsers?.current();
+    if (P.page!=='overview' || !u || !['admin','internal','manager','seller'].includes(u.role)) return '';
+    return [u.id,u.role,P.role,P.partner].join('/');
   }
+  function parse(data,full) {
+    const {meta,report:r}=data;
+    if (!meta || !/^(\d{4})-W(0[1-9]|[1-4]\d|5[0-3])-r[1-9]\d*$/.test(meta.id) ||
+        typeof meta.edition!=='string' || !meta.edition || typeof meta.stale!=='boolean' ||
+        typeof meta.fallback!=='boolean' || r.schemaVersion!==1 || !Number.isSafeInteger(r.revision) ||
+        !/^\d{4}-\d\d-\d\d$/.test(r.period.start) || !/^\d{4}-\d\d-\d\d$/.test(r.publishedOn) ||
+        !Number.isFinite(Date.parse(r.publishedOn))) throw Error();
+    const areas=new Set(full?['SE1','SE2','SE3','SE4']:['SE4']);
+    for (const p of r.prices) {
+      if (!areas.delete(p.area) || !Number.isFinite(p.orePerKWh) || !Number.isFinite(p.changePct)) throw Error();
+    }
+    if (areas.size) throw Error();
+    if (full) {
+      if (![r.headline,r.intro,r.notes].every(t=>typeof t==='string' && t.trim()) ||
+          !r.sources.length || !r.sections.length) throw Error();
+      const sources=new Map(r.sources.map(s=>[s.id,s]));
+      if (!sources.has(r.priceSourceId) || r.sources.some(s=>!s.label || new URL(s.url).protocol!=='https:') ||
+          r.sections.some(s=>!s.text || !s.title || !Object.hasOwn(data.kinds,s.kind) ||
+            !s.sourceIds.every(id=>sources.has(id)))) throw Error();
+    }
+    return data;
+  }
+  async function get(suffix,signal) {
+    const abort=new AbortController();
+    const cancel=()=>abort.abort();
+    signal.addEventListener('abort',cancel,{once:true});
+    const timeout=setTimeout(cancel,10000);
+    try {
+      const res=await fetch(url+suffix,{cache:'no-store',credentials:'same-origin',signal:abort.signal});
+      if (!res.ok) throw Error(String(res.status));
+      return await res.json();
+    } finally {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort',cancel);
+    }
+  }
+  const warning=meta=>[
+    meta.fallback?'Senaste underlaget kunde inte läsas. Visar senast godkända rapport.':'',
+    meta.stale?'Uppdatering saknas för veckan som börjar '+date.format(new Date(meta.expectedStart))+'.':''
+  ].filter(Boolean).join(' ');
+  let dispose;
+  P.mountMarketReport=view=>{
+    dispose?.();
+    const who=audience();
+    if (!who) return;
+    const internal=P.role==='internal' && P.prototypeUsers.internal() && !P.prototypeUsers.isPreview?.();
+    const box=el('div','market-brief'), button=el('button','market-open');
+    const status=el('div','market-status');
+    status.setAttribute('role','status');
+    button.type='button';
+    button.setAttribute('aria-haspopup','dialog');
+    button.append(el('strong','','Elmarknaden'),el('span','market-cta','Hämtar …'));
+    box.append(button,status);
+    view.prepend(box);
+    const lifetime=new AbortController();
+    const active=()=>box.isConnected && !lifetime.signal.aborted && who===audience();
+    let issue, cached, busy=false, reader, tick;
+    const cleanup=new MutationObserver(()=>{if (!active()) stop();});
+    cleanup.observe(view,{childList:true});
+    function stop() {
+      cleanup.disconnect();
+      lifetime.abort();
+      clearTimeout(tick);
+      document.removeEventListener('visibilitychange',wake);
+      window.removeEventListener('online',wake);
+      box.remove();
+    }
+    dispose=stop;
+    function draw(data,err='') {
+      const title=el('span','market-edition');
+      title.append(el('strong','','Elmarknaden'));
+      button.replaceChildren(title);
+      if (data) {
+        const {report,meta}=data;
+        const se4=report.prices.find(p=>p.area==='SE4');
+        title.append(el('span','',meta.edition),el('span','market-published','Publicerad '+date.format(new Date(report.publishedOn))));
+        const quote=el('span','market-quote');
+        quote.append(el('strong','','SE4  '+price.format(se4.orePerKWh)+' öre/kWh'),
+          el('span','market-change',delta(se4.changePct)),el('span','market-unit','Spotpris exkl. moms · mot föregående vecka'));
+        button.append(quote);
+      }
+      button.append(el('span','market-cta',!data || (err && !cached)?'Försök igen':'Läs rapporten'));
+      status.textContent=[err,data && warning(data.meta)].filter(Boolean).join(' ');
+    }
+    async function refresh(open=false) {
+      if (!active() || busy || reader?.open) return;
+      busy=true;
+      button.setAttribute('aria-busy','true');
+      if (open) button.querySelector('.market-cta').textContent='Hämtar …';
+      try {
+        const next=parse(await get(open?'':'?view=summary',lifetime.signal),open);
+        if (!active()) return;
+        const r=next.report,old=issue?.report;
+        if (old && (old.period.start>r.period.start || (old.period.start===r.period.start &&
+            old.revision>r.revision))) throw Error();
+        if (next.meta.id!==issue?.meta.id) cached=null;
+        if (cached && !open) {
+          const previous=cached.report.prices.find(p=>p.area==='SE4');
+          const current=r.prices[0];
+          if (current.orePerKWh!==previous.orePerKWh || current.changePct!==previous.changePct ||
+              cached.report.publishedOn!==r.publishedOn) cached=null;
+          else cached.meta=next.meta;
+        }
+        issue=next;
+        if (open) cached=next;
+        draw(issue);
+        if (open) show(next);
+      } catch (e) {
+        if (!active()) return;
+        const error=issue?'Uppdateringen misslyckades. Visar senast hämtade uppgifter.':
+          e.message==='404'?'Ingen rapport har publicerats ännu.':'Rapporten kan inte hämtas just nu.';
+        draw(issue,error);
+        if (open && cached && !reader?.open) show(cached,error);
+      } finally {
+        busy=false;
+        button.removeAttribute('aria-busy');
+        if (active()) schedule();
+      }
+    }
+    function schedule() {
+      clearTimeout(tick);
+      tick=setTimeout(wake,15*60*1000);
+    }
+    function wake() {
+      if (!active()) return stop();
+      if (document.visibilityState==='hidden' || reader?.open || busy) return schedule();
+      refresh();
+    }
+    function show(data,error='') {
+      const {meta,report:r,kinds}=data;
+      const dialog=el('dialog','market-reader');
+      reader=dialog;
+      dialog.setAttribute('aria-labelledby','market-title');
+      const bar=el('div','market-bar');
+      function closeButton(label) {
+        const b=el('button','market-close',label);
+        b.type='button'; b.addEventListener('click',()=>dialog.close());
+        return b;
+      }
+      bar.append(el('strong','','Publicerad '+date.format(new Date(r.publishedOn))),closeButton('Stäng'));
+      const article=el('article','market-article');
+      const heading=el('h2','',r.headline); heading.id='market-title';
+      const notice=[error,warning(meta)].filter(Boolean).join(' ');
+      if (notice) article.append(el('div','market-status',notice));
+      article.append(el('p','market-date',meta.edition),heading,el('p','market-lead',r.intro),el('h3','','Veckans spotpriser'));
+      const table=el('table','market-prices');
+      const top=table.createTHead().insertRow();
+      for (const title of ['Elområde','Öre/kWh','Mot föreg. vecka']) {
+        const th=el('th','',title); th.scope='col'; top.append(th);
+      }
+      const body=table.createTBody();
+      for (const p of [...r.prices].sort((a,b)=>a.area.localeCompare(b.area))) {
+        const row=body.insertRow(), name=el('th','',p.area); name.scope='row';
+        row.append(name,el('td','',price.format(p.orePerKWh)),el('td','',delta(p.changePct)));
+        if (p.area==='SE4') row.className='market-se4';
+      }
+      const source=id=>{
+        const s=r.sources.find(s=>s.id===id);
+        const a=el('a','',s.label);
+        a.href=s.url; a.target='_blank'; a.rel='noopener noreferrer';
+        return a;
+      };
+      article.append(table,el('p','market-caption','Veckomedel exklusive moms, energiskatt, elnät, påslag och fasta avgifter. Kundens totala kostnad beror på avtal och förbrukning.'),
+        el('p','',r.notes),source(r.priceSourceId));
+      for (const section of r.sections) {
+        article.append(el('h3','',section.title),el('p','market-date',kinds[section.kind]),el('p','',section.text));
+        const links=el('div','market-sources');
+        for (const id of section.sourceIds) links.append(source(id));
+        if (links.childElementCount) article.append(links);
+      }
+      const advice=el('section','market-internal');
+      if (internal) article.append(advice);
+      article.append(closeButton('Tillbaka till översikten'));
+      dialog.append(bar,article); box.append(dialog);
+      dialog.addEventListener('close',()=>{
+        dialog.remove();
+        if (active()) button.focus({preventScroll:true});
+      },{once:true});
+      dialog.showModal();
+      if (internal && !error) {
+        advice.setAttribute('aria-live','polite');
+        get('?actions=1&issue='+encodeURIComponent(meta.id),lifetime.signal).then(result=>{
+          if (!active() || !dialog.open || reader!==dialog || !P.prototypeUsers.internal()) return;
+          if (result.id!==meta.id || result.actions?.length!==3 || !result.actions.every(t=>typeof t==='string' && t.trim())) throw Error();
+          const list=el('ol');
+          for (const text of result.actions) list.append(el('li','',text));
+          advice.append(el('h3','','Interna rekommendationer för sälj och marknad'),list);
+        }).catch(()=>{
+          if (active() && dialog.open && reader===dialog) advice.append(el('p','market-date','Interna råd är inte tillgängliga för den här utgåvan eller inloggningen.'));
+        });
+      }
+    }
+    button.addEventListener('click',()=>refresh(true));
+    document.addEventListener('visibilitychange',wake);
+    window.addEventListener('online',wake);
+    // Vänta tills den färdiga översikten visas. Snabba vybyten ska inte starta onödiga anrop.
+    if (window.requestAnimationFrame) window.requestAnimationFrame(()=>refresh());
+    else queueMicrotask(()=>refresh());
+  };
 })();
