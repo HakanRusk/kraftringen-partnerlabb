@@ -213,7 +213,7 @@
                 const data=parse(await get('?history='+encodeURIComponent(item.id),lifetime.signal),true);
                 if (data.meta.id!==item.id) throw Error();
                 if (active() && dialog.open && reader===dialog) {
-                  dialog.close();show(data);
+                  dialog.close();dialog.remove();show(data);
                 }
               } catch {msg.textContent='Kunde inte öppna utgåvan.';}
               finally {b.disabled=false;}
