@@ -7,7 +7,7 @@ const suites = [
   'partner-compensation', 'navigation-consistency', 'dashboard-excel', 'partner-hub', 'user-test-navigation', 'movein-contracts', 'excel-contracts', 'estate-contracts', 'estate-lifecycle', 'estate-workspace', 'estate-data-upgrade', 'order-mail', 'order-mail-client', 'partner-registry', 'results-only', 'partner-self-service', 'savera-data',
   'property-intake-dedup', 'movein-next-action', 'movein-receipt',
   'property-results-period', 'property-commission', 'install-app', 'partner-crm', 'crm-identifiers', 'crm-workflow', 'crm-polish', 'commercial-periods', 'partner-orders', 'partner-commission', 'commission-invoice', 'save-excel', 'user-roles', 'internal-sales', 'commission-model-admin', 'commission-studio-multiyear', 'commerce-integration', 'commerce-clock', 'academy-program', 'period-selections',
-  'academy-film', 'academy-resources', 'market-report', 'market-dom', 'market-portal', 'market-publish', 'acquisition'
+  'academy-film', 'academy-resources', 'market-report', 'market-dom', 'market-portal', 'market-publish', 'acquisition', 'acquisition-delivery'
 ];
 let failures = 0;
 function run(args) {

@@ -22,6 +22,20 @@
       "when": 1798061016473,
       "tag": "0002_digital_acquisition",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798117636075,
+      "tag": "0003_acquisition_revisions",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798118747215,
+      "tag": "0004_acquisition_reader",
+      "breakpoints": true
     }
   ]
 }
