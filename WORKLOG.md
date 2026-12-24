@@ -1,3 +1,12 @@
+# Digital kundanskaffning · 23 december 2026
+
+Beställt av Håkan för den interna kundportalen. Bas d1145ac4be384f7d629fd747dab000b554bc8796.
+Separat meny och rapportarkiv, D1-migrering, tjänsteimport och serverkontroll.
+Åtkomstlistan ändras inte. Lokal kontroll av produktionsbygge, navigation,
+arkiv, årsskifte, datakonflikt och rollbyten godkänd. Den nya Chromiumsviten
+kontrollerar fyra bredder i CI. Schemaläggning och skarp återläsning sker
+efter publicering av den privata sajten.
+
 # Veckoleverans · 22 december 2026
 
 Håkan har beställt att gå vidare med automatisk överföring av måndagsrapporten.

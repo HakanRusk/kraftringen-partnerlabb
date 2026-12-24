@@ -1,0 +1,40 @@
+"""Portalens interna rapport och arkiv med fiktiva svar i Chromium."""
+import os
+from playwright.sync_api import sync_playwright, expect
+base = os.environ.get('PARTNERLABB_QA_URL', 'http://127.0.0.1:8000/')
+path = 'digital-kundanskaffning'
+items = [
+    dict(id='2026-W52', publishedOn='2026-12-28', headline='Så testar vi om fler som flyttar vill teckna elavtal via webbplatsen'),
+    dict(id='start', publishedOn='2026-12-23', headline='Första rapporten')
+]
+def serve(route):
+    item = items[1 if '?id=start' in route.request.url else 0]
+    section = dict(status='exempel', observation='Exempel i testmiljön.', example='En egen landningssida för flytt.',
+                   implication='Testa flödet på mobil.', sources=[dict(title='Exempelkälla', url='https://example.org/')])
+    action = dict(owner='Webb och marknad', task='Mät andelen kunder som slutför köpet.', metric='Avtal per besök')
+    report = dict(**item, start='2026-12-01', end='2026-12-23', summary='Testunderlag',
+                  seo=section, ads=section, affiliate=section, actions=[action]*3)
+    route.fulfill(json=dict(items=items, report=report))
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    for width in (320, 390, 768, 1440):
+        page = browser.new_page(viewport=dict(width=width, height=920))
+        page.route('**/api/'+path+'*', serve)
+        page.goto(base+'#test-users')
+        page.locator('[data-pu-login="demo-internal"]').click()
+        nav = page.locator('#nav [data-go="'+path+'"]')
+        if page.locator('#menu-toggle').is_visible():
+            page.locator('#menu-toggle').click()
+        nav.click()
+        expect(page.locator('.acq-story a')).to_have_count(3)
+        expect(page.locator('.acq-actions li')).to_have_count(3)
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+        page.locator('#acq-issue').select_option('start')
+        expect(page.locator('#acq-head')).to_have_text('Första rapporten')
+        page.locator('[data-latest]').press('Enter')
+        expect(page.locator('#acq-head')).to_have_text(items[0]['headline'])
+        page.reload()
+        expect(page.locator('#acq-head')).to_have_text(items[0]['headline'])
+        page.close()
+        print('PASS digital kundanskaffning', width, flush=True)
+    browser.close()

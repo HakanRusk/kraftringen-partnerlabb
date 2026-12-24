@@ -8,7 +8,7 @@ const reply=(body,status=200)=>Response.json(body,{status,headers:{
 }});
 
 // Valfritt, betrott tjänsteanrop. Roll i URL, lokal lagring och egna rollhuvuden ger aldrig rättigheter.
-async function canReadActions(env,request) {
+export async function canReadActions(env,request) {
   // På den privata sajten kontrollerar Sites besökarens inloggning och
   // tillför identitetsfälten. Ett tjänsteanrop saknar besökaridentitet.
   // En eventuell separat behörighetstjänst har alltid företräde.

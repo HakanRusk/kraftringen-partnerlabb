@@ -11,3 +11,10 @@ export const marketReports=sqliteTable('market_reports',{
   publicJson:text('public_json').notNull(),
   privateJson:text('private_json')
 }, table=>[primaryKey({columns:[table.periodStart,table.revision]})]);
+
+export const acquisitionReports=sqliteTable('acquisition_reports',{
+  id:text('id').primaryKey(),
+  publishedOn:text('published_on').notNull(),
+  headline:text('headline').notNull(),
+  reportJson:text('report_json').notNull()
+});

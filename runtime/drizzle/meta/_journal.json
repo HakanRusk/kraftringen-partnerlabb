@@ -15,6 +15,13 @@
       "when": 1797960606423,
       "tag": "0001_shiny_red_wolf",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798061016473,
+      "tag": "0002_digital_acquisition",
+      "breakpoints": true
     }
   ]
 }
