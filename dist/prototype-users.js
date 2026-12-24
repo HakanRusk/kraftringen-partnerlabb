@@ -75,16 +75,19 @@
     if(!P.save()){if(previousRights===undefined)delete P.state.partnerUserRights;else P.state.partnerUserRights=previousRights;if(previous===undefined)delete P.state.prototypeAccess;else P.state.prototypeAccess=previous;return error('Användaren kunde inte sparas. Tidigare uppgifter är kvar.');}
     return {ok:true,id:value.id};
   }
+  let openReport=!signedIn()&&location.hash==='#digital-kundanskaffning';
   function signIn(id){
     if(externalUserChange)return error('Användare har ändrats i en annan flik. Ladda om sidan innan du väljer konto.');
     const next=users().find(u=>u.id===id&&u.active);
     if(!next||!roles[next.role]||(['seller','manager'].includes(next.role)&&!P.getPartner(next.partner)))return error('Demokontot är inaktivt eller saknar partner.');
     userId=id;setPreview('');P.role=['admin','internal'].includes(next.role)?'internal':'partner';selections.clear();try{sessionStorage.setItem(sessionKey,id);}catch{P.toast('Demoinloggningen gäller tills sidan laddas om.');}
-    P.closeDialog();P.orderWorkspace?.enable(true);P.role=internal()?'internal':'partner';P.partner=next.partner||P.partner;delete P.selectedPartnerId;P.go(isCustomer()?'customer-home':'overview');return {ok:true};
+    P.closeDialog();P.orderWorkspace?.enable(true);P.role=internal()?'internal':'partner';P.partner=next.partner||P.partner;delete P.selectedPartnerId;const showReport=openReport&&internal();openReport=false;
+    P.go(isCustomer()?'customer-home':showReport?'digital-kundanskaffning':'overview');return {ok:true};
   }
   function signOut(){userId='';setPreview('');selections.clear();try{sessionStorage.removeItem(sessionKey);}catch{}P.closeDialog();P.go('demo-login');}
   const partnerPages=new Set(['overview','sales-partner-overview','order-list','order-customers','products','product-facts','academy','academy-library','support']);
   function allowed(page){
+    if(page==='digital-kundanskaffning')return internal()&&P.role==='internal';
     if(['demo-login','test-users','portal-contact'].includes(page))return true;
     if(!current())return false;
     if(P.partnerCompensation&&!internal()&&!isCustomer()){
