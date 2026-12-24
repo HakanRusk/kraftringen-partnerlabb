@@ -584,27 +584,17 @@ Den gemensamma översikten grupperar innehåll och åtgärder per tjänst: förs
 ## Digital kundanskaffning
 
 I den gemensamma portalens interna meny öppnar **Digital kundanskaffning**
-(`#digital-kundanskaffning`) senaste rapporten och ett arkiv med samtliga utgåvor.
-Kraftringens administratör och handläggare ser menyn. Den döljs i partnerns
-förhandsvisning samt för kund- och partnerkonton. Den separata kundbekräftelsen
-har ingen rapportväg. Ren statisk körning ger ingen rapportdata.
+(`#digital-kundanskaffning`) senaste rapporten och ett sökbart veckovist arkiv.
+Sök i alla områden eller välj SEO/AEO, annonsering, affiliateförsäljning eller
+digitala avtalsflöden. Varje rapport har källor och tre mätbara rekommendationer.
+Kund- och partnervyerna saknar ingången.
 
-Servern kontrollerar identiteten från den privata webbplatsen. Ägaren enligt
-befintlig intern behörighet och insläppta besökare med inloggad adress på
-kraftringen.se kan läsa. En ansluten behörighetstjänst har företräde. Demorollen
-styr endast vyn. Att öppna sajten för allmänheten kräver ny autentisering
-av tjänsteanropen. Behåll nuvarande privata åtkomst.
-
-Veckouppdraget hämtar aktuell sajtadress och tjänsteåtkomst från Sites get_site.
-Skicka endast till den egna current_live_url med OAI-Sites-Authorization enligt
-Sites och X-Acquisition-Task satt till acquisition-v1. Inga omdirigeringar,
-webbläsaruppgifter eller sparade nycklar. Läs GET
-`/api/digital-kundanskaffning?instructions=1` för datum, schema och arbetsgång.
-Utgå från föregående avslutade svenska ISO-vecka. Sök och kontrollera primärkällor
-för sök och AI-svar, annonsering och affiliate inom svensk elhandel. Redovisa
-exempel, analys och tre prioriterade, mätbara åtgärder för webbteckning.
-Kontrollera arkivet före publicering. Validera, publicera och läs tillbaka enligt
-serverns instruktioner. Varje vecka har ett unikt id. Startbilden ligger separat.
-Ingen ändring av källkod eller publicering av ny sajtversion krävs vid veckokörning.
-D1-tabellen acquisition_reports skapas med migrering 0002. Rapportinnehåll
-ingår varken i appkoden, lokal export eller elmarknadsrapportens flöde.
+Läs [datakontrakt och drift](docs/DIGITAL-KUNDANSKAFFNING.md) före användning.
+Servern kräver en verifierad medarbetaridentitet via en separat bindning eller
+en serverlagrad lista över tillåtna id. På en ägarprivat sajt kan ett förvalt
+internt konto kopplas till sitt sajtspecifika id vid första läsning (0004).
+Enbart domän eller ägarskap räcker inte.
+Veckojobbet använder befintlig transport och hämtar version 2 av innehållet
+från serverns instruktion. Tjänsteflödet kräver en skyddad privat ingång och
+konfigurerad origin. Migrering 0003 bevarar äldre rapporter från 0002 och
+lagrar rättelser separat. Testinnehåll ingår enbart i QA.

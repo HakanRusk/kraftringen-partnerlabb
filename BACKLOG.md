@@ -5,7 +5,7 @@ Avslutade uppgifter och äldre prioriteringar finns i docs/archive/2026-10-14/BA
 
 | Prioritet / ID | Nästa leverans | Klart när / beroende |
 | --- | --- | --- |
-| Integration · DIGITAL-01 | Intern omvärldsrapport om digital kundanskaffning | Måndagsrapport med länkar, tre åtgärder och sparad historik. |
+| Integration · DIGITAL-01 | Sökbart internt rapportarkiv | Fyra områden, tre åtgärder, källor och rättelser. Följ upp första ordinarie leverans 28 december. |
 | Integration · MARKNAD-02 | Dynamiskt rapportkort, datakontrakt, interna råd och årsskifte | Veckoimport, versionsarkiv och signerad vidareleverans till registret. |
 | Klar lokalt · MARKNAD-01 | Elmarknadsrapport på översikten | Daterat SE4-kort med källor, rollanpassad läsning och återgång. |
 | Klar v36 · QA-01 | Aktivera CI för Node/DOM och centrala Chromiumflöden | Faktisk grön GitHub-körning för aktuell PR-revision; ingen automatisk publicering. |

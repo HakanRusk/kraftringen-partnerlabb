@@ -1,3 +1,22 @@
+# Digital kundanskaffning · integration 24 december 2026
+
+Håkan har efter lokal granskning beställt uppdatering av GitHub och publicering
+i befintlig privat portal. Bas a6a9ccfd8d06706a23c76ef1d410451581953d4e.
+Migrering 0003 sparar rättelser separat. 0004 kopplar ett förvalt internt
+konto till dess sajtspecifika id vid första läsning. Inga ändringar av
+åtkomstlista eller måndagsschema. Använd serverinställningarna i
+docs/DIGITAL-KUNDANSKAFFNING.md. Faktisk publicering verifieras via Sites.
+
+# Digital kundanskaffning · lokal kandidat 24 december 2026
+
+Utgångspunkt är GitHub a6a9ccfd8d06706a23c76ef1d410451581953d4e och version 59.
+Sökning, fyra områden, rättelser och explicit kontroll av medarbetare.
+Migrering 0003 är endast testad lokalt. Behörigheter och privat ingång
+behöver konfigureras inför eventuell drift. Se docs/DIGITAL-KUNDANSKAFFNING.md.
+48 lokala sviter och produktionsbygget godkända. Lokal portal med övningsdata
+kontrollerad vid 320, 390, 768 och 1440 px. Ingen ändring i GitHub, publicerad
+sajt, åtkomstlista, skarp databas eller schemalagd aktivitet.
+
 # Digital kundanskaffning · 23 december 2026
 
 Beställt av Håkan för den interna kundportalen. Bas d1145ac4be384f7d629fd747dab000b554bc8796.

@@ -18,3 +18,19 @@ export const acquisitionReports=sqliteTable('acquisition_reports',{
   headline:text('headline').notNull(),
   reportJson:text('report_json').notNull()
 });
+
+// Förstautgåvan ligger kvar i acquisition_reports. En rättelse är en ny rad.
+export const acquisitionRevisions=sqliteTable('acquisition_revisions',{
+  reportId:text('report_id').notNull().references(()=>acquisitionReports.id),
+  revision:integer('revision').notNull(),
+  revisedOn:text('revised_on').notNull(),
+  reason:text('reason').notNull(),
+  headline:text('headline').notNull(),
+  reportJson:text('report_json').notNull()
+}, table=>[primaryKey({columns:[table.reportId,table.revision]})]);
+
+// Ett uttryckligen valt internt konto kan bindas till inloggningens sajtspecifika id.
+export const acquisitionReader=sqliteTable('acquisition_reader',{
+  slot:integer('slot').primaryKey(),
+  subject:text('subject').notNull()
+});
